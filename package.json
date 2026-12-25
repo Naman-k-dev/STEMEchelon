@@ -2,7 +2,7 @@
   "name": "stem-echelon",
   "private": true,
   "scripts": {
-    "build": "esbuild src/main.js --loader:.glb=binary --bundle --minify --legal-comments=eof --outfile=echelon.js",
+    "build": "esbuild src/main.js --loader:.glb=binary --bundle --minify --legal-comments=eof --outfile=echelon.js && node tools/build-public.mjs",
     "start": "python3 -m http.server 8000 --bind 127.0.0.1"
   },
   "dependencies": {
