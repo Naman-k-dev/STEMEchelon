@@ -200,8 +200,8 @@ export function renderAboutHTML() {
       <!-- Institutional identity; transparent PNG-free vector artwork for both site themes. -->
       <div class="at-college-id" aria-label="STEM Echelon at PW Institute of Innovation">
         <span class="at-college-logo">
-          <img class="at-college-logo--light" src="assets/brands/pw-ioi-light.svg?v=2" alt="" width="260" height="68" loading="lazy" />
-          <img class="at-college-logo--dark" src="assets/brands/pw-ioi-dark.svg?v=2" alt="" width="260" height="68" loading="lazy" />
+          <img class="at-college-logo--light" src="assets/brands/pw-ioi-light.svg?v=3" alt="" width="260" height="68" loading="lazy" />
+          <img class="at-college-logo--dark" src="assets/brands/pw-ioi-dark.svg?v=3" alt="" width="260" height="68" loading="lazy" />
         </span>
         <span class="at-college-caption"><span class="at-college-label">OUR COLLEGE</span><strong>A student-led STEM club at PW Institute of Innovation.</strong></span>
       </div>

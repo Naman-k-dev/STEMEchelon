@@ -13670,9 +13670,9 @@ body.on-admin #chapter {
 }
 .at-page .at-college-logo { display: block; width: clamp(180px, 26vw, 260px); flex: 0 0 auto; }
 .at-page .at-college-logo img { display: block; width: 100%; height: auto; object-fit: contain; }
-.at-page .at-college-logo--dark { display: none; }
-[data-theme='dark'] .at-page .at-college-logo--light { display: none; }
-[data-theme='dark'] .at-page .at-college-logo--dark { display: block; }
+.at-page .at-college-logo img.at-college-logo--dark { display: none; }
+[data-theme='dark'] .at-page .at-college-logo img.at-college-logo--light { display: none; }
+[data-theme='dark'] .at-page .at-college-logo img.at-college-logo--dark { display: block; }
 .at-page .at-college-caption { display: flex; flex: 1 1 220px; flex-direction: column; gap: 6px; min-width: 0; }
 .at-page .at-college-label { font: 500 10px/1.5 var(--mono); letter-spacing: 0.13em; color: var(--text-2); }
 .at-page .at-college-caption strong { font: 500 15px/1.5 var(--body); color: var(--text); }
