@@ -12,9 +12,9 @@
 }
 :root,
 [data-theme='light'] {
-  --bg: #f6f4ef;
-  --surface: #ffffff;
-  --surface-2: #e6e2d8;
+  --bg: #eceae4;
+  --surface: #f8f7f3;
+  --surface-2: #dedbd3;
   --text: #181a18;
   --text-2: #62665f;
   --accent: #b3412a;
@@ -22,18 +22,18 @@
   --accent-ink: #f6f4ef;
   --rule: #181a181f;
   --rule-strong: #181a1842;
-  --header-bg: #f6f4eff5;
-  --header-top: linear-gradient(#f6f4efe6, transparent);
-  --scrim-left: linear-gradient(90deg, #f6f4eff2 8%, #f6f4efcc 36%, transparent 74%);
-  --scrim-vert: linear-gradient(180deg, #f6f4efa8 0%, transparent 18%, transparent 78%, #f6f4eff0 100%);
-  --scrim-mobile: linear-gradient(#f6f4eff5 15%, #f6f4efb8 58%, #f6f4efeb);
-  --room-filter: grayscale(1) sepia(0.08) brightness(1.48) contrast(0.55) blur(3px);
-  --room-opacity: 0.24;
+  --header-bg: #eceae4f5;
+  --header-top: linear-gradient(#eceae4e6, transparent);
+  --scrim-left: linear-gradient(90deg, #eceae4f0 8%, #eceae4cc 36%, transparent 74%);
+  --scrim-vert: linear-gradient(180deg, #eceae4a8 0%, transparent 18%, transparent 78%, #eceae4ee 100%);
+  --scrim-mobile: linear-gradient(#eceae4f5 15%, #eceae4bb 58%, #eceae4eb);
+  --room-filter: grayscale(0.9) sepia(0.06) brightness(1.08) contrast(0.8) blur(3px);
+  --room-opacity: 0.34;
   --mist: radial-gradient(ellipse at 70% 48%, #b3412a08, transparent 52%);
-  --chapter-glow: radial-gradient(ellipse at 85% 24%, #e6e2d8b8, transparent 48%) fixed;
-  --pill-bg: #ffffffd9;
-  --pill-hover: #e6e2d8;
-  --code-bg: #ffffff;
+  --chapter-glow: radial-gradient(ellipse at 85% 24%, #dedbd38c, transparent 48%) fixed;
+  --pill-bg: #f8f7f3df;
+  --pill-hover: #dedbd3;
+  --code-bg: #f8f7f3;
   --code-text: #181a18;
   --overlay-bg: #181a18c4;
   --backdrop-bg: #181a1899;

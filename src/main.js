@@ -42,7 +42,7 @@ function applyTheme(mode, persist = false) {
   theme = mode === 'dark' ? 'dark' : 'light'
   document.documentElement.dataset.theme = theme
   const meta = $('meta[name="theme-color"]')
-  if (meta) meta.content = theme === 'light' ? '#F6F4EF' : '#111311'
+  if (meta) meta.content = theme === 'light' ? '#ECEAE4' : '#111311'
   const btn = $('#theme-toggle')
   if (btn) {
     btn.setAttribute('aria-pressed', String(theme === 'dark'))
