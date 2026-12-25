@@ -358,11 +358,9 @@ nav button.active:after {
   pointer-events: none;
 }
 .room {
-  background:
-    linear-gradient(90deg, #131515 3%, #141616f5 24%, #15171745 75%),
-    linear-gradient(#131515a3, #1b1e1e54 55%, #131515d9 95%),
-    url(assets/laboratory.webp) center/cover;
-  filter: blur(4px);
+  background: url(assets/laboratory.webp) center/cover;
+  filter: var(--room-filter);
+  opacity: var(--room-opacity);
   inset: -6%;
   height: 112%;
   width: 112%;
@@ -488,17 +486,17 @@ p {
   border-radius: 45px;
 }
 .prime:hover {
-  background: #dedbd3;
-  color: #151717;
+  background: var(--accent-hover);
+  color: var(--accent-ink);
   transform: translateY(-3px);
 }
 .line:hover,
 #menu:hover,
 #look:hover,
 .active.line {
-  border-color: #8d918b;
-  color: white;
-  background: #202322aa;
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--pill-hover);
 }
 b {
   font-size: 1.3em;
@@ -514,7 +512,7 @@ b {
   text-align: left;
   border-top: 1px solid var(--rule);
   padding: 12px 0;
-  color: #828883;
+  color: var(--text-2);
 }
 #domains button.active,
 #domains button:hover {
@@ -1147,7 +1145,7 @@ body:has(dialog[open]) {
 }
 #chapter {
   min-height: 100vh;
-  background: radial-gradient(ellipse at 85% 25%, #20232270, transparent 42%) fixed;
+  background: var(--chapter-glow);
 }
 #progress {
   position: fixed;
@@ -1401,9 +1399,9 @@ pre {
 pre,
 #preview {
   font: 14px/1.7 var(--mono);
-  background: #131616cc;
+  background: var(--code-bg);
   border: 1px solid var(--rule);
-  color: #d4d1c9;
+  color: var(--code-text);
   padding: 22px;
   margin: 20px 0;
   width: 100%;
@@ -1419,21 +1417,27 @@ textarea,
 select {
   width: 100%;
   min-width: 0;
-  background: #181b1b;
-  border: 1px solid var(--rule);
+  background: var(--bg);
+  border: 1px solid var(--rule-strong);
   border-radius: 8px;
   padding: 13px 16px;
   font: 16px var(--body);
-  color: var(--white);
+  color: var(--text);
   transition:
     border-color 0.2s,
-    background 0.25s;
+    background-color 0.25s,
+    color 0.25s;
+}
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-2);
+  opacity: 0.85;
 }
 input:focus,
 textarea:focus,
 select:focus {
-  background: #1d201f;
-  border-color: var(--cyan);
+  background: var(--surface);
+  border-color: var(--accent);
 }
 textarea {
   resize: vertical;
@@ -1552,42 +1556,112 @@ input[type='range'] {
   grid-template-columns: 100%;
 }
 dialog {
-  color: inherit;
-  background: #161919;
-  border: 1px solid #6e746f55;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--rule-strong);
   border-radius: 18px;
-  padding: 0 34px 32px;
+  padding: 0 clamp(20px, 3vw, 34px) 28px;
   width: min(820px, 94vw);
   max-height: 90svh;
   overscroll-behavior: contain;
   scrollbar-width: thin;
+  box-shadow: var(--shadow-strong);
 }
 dialog::backdrop {
-  background: #111414ca;
+  background: var(--backdrop-bg);
 }
 dialog[open] {
   animation: show 0.28s both;
 }
 .top {
-  padding: 20px 0;
-  background: #161919;
+  padding: 20px 0 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--rule);
   position: sticky;
   top: 0;
   z-index: 3;
 }
+.top small {
+  color: var(--accent);
+}
+.idx-search {
+  display: block;
+  margin-top: 20px;
+}
+.idx-search input {
+  width: 100%;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--rule-strong);
+  border-radius: 10px;
+  padding: 12px 16px;
+  font: 400 15px/1.4 var(--body);
+}
+.idx-search input::placeholder {
+  color: var(--text-2);
+  opacity: 1;
+}
+.idx-search input:focus {
+  background: var(--surface);
+  border-color: var(--accent);
+  outline: none;
+}
 .directory {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: 28px;
-  margin-top: 25px;
+  row-gap: 0;
+  margin-top: 20px;
 }
 .directory button {
-  padding: 14px 0;
+  width: 100%;
+  min-width: 0;
+  padding: 14px 8px;
   border-top: 1px solid var(--rule);
-  display: flex;
-  gap: 16px;
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) 18px;
+  gap: 12px;
   align-items: center;
   text-align: left;
+  color: var(--text);
+  font: 500 15px/1.35 var(--body);
+  border-radius: 6px;
+  transition:
+    background-color 0.18s ease,
+    color 0.18s ease,
+    border-color 0.18s ease;
+}
+.directory button:hover,
+.directory button:focus-visible {
+  background: var(--surface-2);
+  color: var(--accent);
+  outline: none;
+}
+.directory button .idx-num {
+  font: 500 11px/1 var(--mono);
+  letter-spacing: 0.1em;
+  color: var(--accent);
+}
+.directory button .idx-title {
+  min-width: 0;
+  overflow-wrap: break-word;
+  color: inherit;
+}
+.directory button .idx-arrow {
+  font: 400 14px/1 var(--mono);
+  color: var(--text-2);
+  text-align: right;
+  transition: transform 0.18s ease, color 0.18s ease;
+}
+.directory button:hover .idx-arrow,
+.directory button:focus-visible .idx-arrow {
+  color: var(--accent);
+  transform: translateX(3px);
+}
+.idx-empty {
+  margin: 24px 0 8px;
+  font: 400 14px/1.5 var(--body);
+  color: var(--text-2);
 }
 dialog.viewer {
   width: min(1150px, 95vw);

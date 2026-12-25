@@ -13,12 +13,7 @@
       ;(function () {
         try {
           var saved = localStorage.getItem('stem.theme')
-          var mode =
-            saved === 'light' || saved === 'dark'
-              ? saved
-              : matchMedia('(prefers-color-scheme: light)').matches
-                ? 'light'
-                : 'dark'
+          var mode = saved === 'dark' ? 'dark' : 'light'
           document.documentElement.dataset.theme = mode
           var m = document.querySelector('meta[name="theme-color"]')
           if (m) m.content = mode === 'light' ? '#F6F4EF' : '#111311'

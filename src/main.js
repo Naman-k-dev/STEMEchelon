@@ -37,10 +37,9 @@ let render,
   timer,
   travelling = false
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x))
-const themeMQ = matchMedia('(prefers-color-scheme: light)')
-let theme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'
+let theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'
 function applyTheme(mode, persist = false) {
-  theme = mode === 'light' ? 'light' : 'dark'
+  theme = mode === 'dark' ? 'dark' : 'light'
   document.documentElement.dataset.theme = theme
   const meta = $('meta[name="theme-color"]')
   if (meta) meta.content = theme === 'light' ? '#F6F4EF' : '#111311'
@@ -60,11 +59,6 @@ function applyTheme(mode, persist = false) {
   dirty = true
 }
 applyTheme(theme, false)
-themeMQ.addEventListener?.('change', (e) => {
-  try {
-    if (!localStorage.getItem('stem.theme')) applyTheme(e.matches ? 'light' : 'dark', false)
-  } catch {}
-})
 let buttons = {}
 for (let key of ['events', 'station:stem', ...shelf]) {
   const el = document.createElement('button')
@@ -234,27 +228,39 @@ panel.onclose = () => {
   dirty = true
 }
 function index() {
+  const keys = ['home', 'lab', 'events', 'library', ...shelf, 'admin']
+  const labelFor = (k) => names[k] || { home: 'Overview', lab: 'The Lab', library: 'Library', admin: 'Admin Studio' }[k] || k
   pop(
-    '<label><input id="find" type="search" placeholder="Find a section…" aria-label="Find a section"></label><div class="directory">' +
-      ['home', 'lab', 'events', 'library', ...shelf, 'admin']
-        .map(
-          (k) =>
-            '<button ' +
-            (k in stops ? 'data-to' : shelf.includes(k) ? 'data-book' : 'data-page') +
+    '<label class="idx-search"><input id="find" type="search" placeholder="Find a section…" aria-label="Find a section" autocomplete="off"></label>' +
+      '<div class="directory" role="list">' +
+      keys
+        .map((k) => {
+          const isBook = shelf.includes(k)
+          const attr = k in stops ? 'data-to' : isBook ? 'data-book' : 'data-page'
+          const marker = isBook ? num(shelf.indexOf(k) + 1) : '↗'
+          return (
+            '<button type="button" role="listitem" ' +
+            attr +
             '="' +
             k +
-            '"><small>' +
-            (shelf.includes(k) ? num(shelf.indexOf(k) + 1) : '↗') +
-            '</small>' +
-            (names[k] || { lab: 'The Lab', library: 'Library' }[k]) +
-            '</button>',
-        )
+            '">' +
+            '<span class="idx-num">' +
+            marker +
+            '</span>' +
+            '<span class="idx-title">' +
+            labelFor(k) +
+            '</span>' +
+            '<span class="idx-arrow" aria-hidden="true">→</span>' +
+            '</button>'
+          )
+        })
         .join('') +
-      '</div><p id="none" hidden>No matching pages.</p>',
+      '</div><p id="none" class="idx-empty" hidden>No matching pages found.</p>',
   )
   $('#find').oninput = (e) => {
+    const q = e.target.value.trim().toLowerCase()
     all('.directory button').forEach(
-      (b) => (b.hidden = !b.textContent.toLowerCase().includes(e.target.value.toLowerCase())),
+      (b) => (b.hidden = q ? !b.textContent.toLowerCase().includes(q) : false),
     )
     $('#none').hidden = !!$('.directory button:not([hidden])')
   }
