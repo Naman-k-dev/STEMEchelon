@@ -1,0 +1,548 @@
+import * as cloud from './cloud'
+import { esc, url } from './content'
+import { num } from './data'
+
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(x, b))
+
+// Verified club statements (lightweight interactive switcher, zero 3D installation)
+const CLUB_MISSION =
+  'To encourage curiosity, strengthen technical and analytical skills, and create opportunities for students to learn, experiment, collaborate, and build solutions to real-world problems.'
+const CLUB_VISION =
+  'To develop an active STEM community where students can transform their ideas into projects, develop confidence through practical experience, and inspire one another to explore new possibilities.'
+
+// Photo directory convention for real member photographs
+export const MEMBER_PHOTO_DIR = 'assets/members/'
+
+// ── Separated Editable Member Data Structure (11 ordered placeholders) ──────
+// Replace fields directly or publish `section: "team"` records via Admin Studio.
+export const TEAM_PLACEHOLDERS = Array.from({ length: 11 }, (_, i) => {
+  const n = num(i + 1)
+  return {
+    id: `member-${n}`,
+    order: i + 1,
+    name: '',
+    role: '',
+    group: '',
+    image: `${MEMBER_PHOTO_DIR}member-${n}.webp`,
+    description: '',
+    responsibilities: [],
+    skills: [],
+    achievements: [],
+    links: {},
+    unpublished: true,
+  }
+})
+
+function normalizePublished(r, idx) {
+  const toArr = (v) =>
+    Array.isArray(v)
+      ? v.filter(Boolean)
+      : typeof v === 'string' && v.trim()
+        ? v.split(/[,;\n]+/).map((s) => s.trim()).filter(Boolean)
+        : []
+  return {
+    id: r.id || `member-${num(idx + 1)}`,
+    order: Number.isFinite(Number(r.order)) ? Number(r.order) : idx + 1,
+    name: r.title || r.name || '',
+    role: r.category || r.role || '',
+    group: r.group || '',
+    image: r.image || r.photo || `${MEMBER_PHOTO_DIR}member-${num(idx + 1)}.webp`,
+    description: r.body || r.description || '',
+    responsibilities: toArr(r.responsibilities),
+    skills: toArr(r.skills || r.tech),
+    achievements: toArr(r.achievements || r.result),
+    links: r.link ? { Profile: r.link } : r.links && typeof r.links === 'object' ? r.links : {},
+    unpublished: false,
+  }
+}
+
+export function getTeamRoster() {
+  const published = (cloud.store.records || [])
+    .filter((r) => r.section === 'team' && !r.hidden)
+    .map(normalizePublished)
+    .sort((a, b) => a.order - b.order)
+
+  if (published.length >= 11) {
+    return { hasPublished: true, members: published }
+  }
+  if (published.length > 0) {
+    // Keep published members first and pad editable placeholders up to 11
+    const padded = [
+      ...published,
+      ...TEAM_PLACEHOLDERS.slice(published.length).map((slot, k) => ({
+        ...slot,
+        order: published.length + k + 1,
+      })),
+    ]
+    return { hasPublished: true, members: padded }
+  }
+  return { hasPublished: false, members: TEAM_PLACEHOLDERS.map((s) => ({ ...s })) }
+}
+
+function initialsOf(name) {
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean)
+  if (!parts.length) return ''
+  return parts.slice(0, 2).map((p) => p[0].toUpperCase()).join('')
+}
+
+function safePhotoUrl(src) {
+  if (!src) return ''
+  if (src.startsWith('assets/')) return esc(src)
+  return url(src)
+}
+
+function portraitPlaceholderSVG(initials, nLabel) {
+  if (initials) {
+    return `<span class="at-initials" aria-hidden="true">${esc(initials)}</span>`
+  }
+  return `<div class="at-sil-wrap" aria-hidden="true">
+    <svg class="at-silhouette" viewBox="0 0 120 120" fill="none">
+      <circle cx="60" cy="43" r="19" stroke="currentColor" stroke-width="1.8" opacity="0.52"/>
+      <path d="M24 102c5-22 19-33 36-33s31 11 36 33" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity="0.52"/>
+    </svg>
+    <span class="at-slot-code">${esc(nLabel)}</span>
+  </div>`
+}
+
+function droneSVG() {
+  return `<svg viewBox="0 0 156 80" fill="none" aria-hidden="true" class="at-drone-svg">
+    <!-- Quad arms -->
+    <path d="M46 37 L18 24 M110 37 L138 24 M52 43 L24 56 M104 43 L132 56" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity="0.86"/>
+    <!-- Rotor guards -->
+    <circle cx="18" cy="24" r="12" stroke="currentColor" stroke-width="1.2" opacity="0.24"/>
+    <circle cx="138" cy="24" r="12" stroke="currentColor" stroke-width="1.2" opacity="0.24"/>
+    <!-- Propellers -->
+    <g class="at-prop" transform="translate(18 24)"><ellipse cx="0" cy="0" rx="15" ry="3.2" fill="currentColor" opacity="0.48"/><circle cx="0" cy="0" r="2.6" fill="currentColor"/></g>
+    <g class="at-prop" transform="translate(138 24)"><ellipse cx="0" cy="0" rx="15" ry="3.2" fill="currentColor" opacity="0.48"/><circle cx="0" cy="0" r="2.6" fill="currentColor"/></g>
+    <g class="at-prop" transform="translate(24 56)"><ellipse cx="0" cy="0" rx="13" ry="2.8" fill="currentColor" opacity="0.4"/><circle cx="0" cy="0" r="2.3" fill="currentColor"/></g>
+    <g class="at-prop" transform="translate(132 56)"><ellipse cx="0" cy="0" rx="13" ry="2.8" fill="currentColor" opacity="0.4"/><circle cx="0" cy="0" r="2.3" fill="currentColor"/></g>
+    <!-- Machined fuselage -->
+    <rect x="44" y="27" width="68" height="22" rx="11" fill="var(--surface)" stroke="currentColor" stroke-width="2"/>
+    <rect x="58" y="31" width="40" height="4" rx="2" fill="currentColor" opacity="0.2"/>
+    <!-- Stabilized gimbal camera eye -->
+    <circle cx="78" cy="45" r="7" fill="var(--bg)" stroke="currentColor" stroke-width="1.8"/>
+    <circle cx="78" cy="45" r="3" fill="var(--accent)" class="at-lens-dot"/>
+    <!-- Status beacons -->
+    <circle cx="53" cy="38" r="2.1" fill="var(--accent)" class="at-beacon"/>
+    <circle cx="103" cy="38" r="2.1" fill="currentColor" opacity="0.45"/>
+  </svg>`
+}
+
+// ── Catmull-Rom Spline Interpolation for Choreographed Drone Trajectory ─────
+
+function catmullRom(p0, p1, p2, p3, t) {
+  const t2 = t * t,
+    t3 = t2 * t
+  return (
+    0.5 *
+    (2 * p1 +
+      (-p0 + p2) * t +
+      (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 +
+      (-p0 + 3 * p1 - 3 * p2 + p3) * t3)
+  )
+}
+
+function sampleSpline(points, u) {
+  const n = points.length
+  if (n === 0) return { x: 0, y: 0, z: 1, dx: 0, behind: false }
+  if (n === 1) return { ...points[0], dx: 0 }
+  const scaled = clamp(u, 0, 1) * (n - 1)
+  const i = Math.min(n - 2, Math.floor(scaled))
+  const lt = scaled - i
+  const p0 = points[Math.max(0, i - 1)]
+  const p1 = points[i]
+  const p2 = points[i + 1]
+  const p3 = points[Math.min(n - 1, i + 2)]
+
+  const x = catmullRom(p0.x, p1.x, p2.x, p3.x, lt)
+  const y = catmullRom(p0.y, p1.y, p2.y, p3.y, lt)
+  const z = catmullRom(p0.z, p1.z, p2.z, p3.z, lt)
+  const dx = p2.x - p1.x
+  const behind = Boolean(lt < 0.5 ? p1.behind : p2.behind)
+  return { x, y, z, dx, behind }
+}
+
+// Entrance variations cycling coherently across the 11 members
+const VARIANTS = ['var-slide', 'var-rise', 'var-depth', 'var-curtain']
+
+// ── Markup Generator for #/about ────────────────────────────────────────────
+
+export function renderAboutHTML() {
+  const { hasPublished, members } = getTeamRoster()
+  const total = members.length
+
+  return `
+  <div class="at-page" id="at-page">
+    <div id="at-scroll-bar" aria-hidden="true"></div>
+
+    <!-- Lightweight choreographed SVG guide drone -->
+    <div class="at-drone" id="at-drone" aria-hidden="true">${droneSVG()}</div>
+
+    <header class="at-subnav">
+      <div class="at-subnav-left">
+        <button class="back" data-back>← Return</button>
+        <small>Volume 01 / Team Expedition</small>
+      </div>
+    </header>
+
+    <!-- Introduction -->
+    <section class="at-hero" id="at-intro">
+      <div class="at-hero-brand">
+        <img src="assets/badge.webp" alt="STEM Echelon emblem" class="at-emblem-sm" width="52" height="52" />
+        <span class="at-kicker"><i></i>STUDENT-LED STEM COMMUNITY</span>
+      </div>
+      <h1 tabindex="-1">THE MINDS<br/>BEHIND <em>ECHELON</em></h1>
+      <p class="at-subtitle">Meet the people shaping our STEM community.</p>
+      <p class="at-lead">
+        STEM Echelon is a student-led club driven by curiosity, collaboration, and practical discovery across science, technology, engineering, and mathematics.
+      </p>
+
+      <!-- Lightweight interactive Mission / Vision switcher -->
+      <div class="at-mv-box" aria-label="Club mission and vision">
+        <div class="at-mv-tabs" role="tablist">
+          <button type="button" role="tab" id="at-tab-mission" class="at-mv-tab is-active" aria-selected="true" data-at-mv="mission">Mission</button>
+          <button type="button" role="tab" id="at-tab-vision" class="at-mv-tab" aria-selected="false" data-at-mv="vision">Vision</button>
+        </div>
+        <p class="at-mv-text" id="at-mv-text">${esc(CLUB_MISSION)}</p>
+      </div>
+
+      ${
+        !hasPublished
+          ? `<p class="at-notice">Displaying ${num(total)} editable placeholder slots while real member photographs and profiles are supplied in <code>assets/members/</code> and Admin Studio. No member names, roles, or biographies have been invented.</p>`
+          : ''
+      }
+      <div class="at-hero-cue">Scroll to begin the expedition ↓</div>
+    </section>
+
+    <!-- 11-Member Choreographed Sequence -->
+    <section class="at-sequence" id="at-sequence" aria-label="Club team members">
+      <div class="at-path-line" aria-hidden="true"></div>
+      ${members
+        .map((m, i) => {
+          const nLabel = `Member ${num(i + 1)}`
+          const align = i % 2 === 0 ? 'is-left' : 'is-right'
+          const variant = VARIANTS[i % VARIANTS.length]
+          const displayName = m.name || nLabel
+          const roleText = m.role || (m.unpublished ? 'Editable placeholder' : 'Member')
+          const photo = m.unpublished ? '' : safePhotoUrl(m.image)
+          const stageTag =
+            i < 3 ? 'APPROACH' : i < 6 ? 'ARC' : i < 9 ? 'CROSSING' : 'FINALE'
+          return `
+        <article class="at-member ${align} ${variant} ${m.unpublished ? 'is-unpublished' : ''}" id="at-m-${i}" data-at-idx="${i}" data-at-id="${esc(m.id)}" data-at-stage="${stageTag}">
+          <div class="at-member-media">
+            <button type="button" class="at-portrait-btn" data-at-open="${esc(m.id)}" aria-label="Inspect profile for ${esc(displayName)}">
+              <div class="at-portrait-frame">
+                ${
+                  photo
+                    ? `<img src="${photo}" alt="${esc(displayName)}" loading="lazy" class="at-photo" onerror="this.hidden=true;this.nextElementSibling.hidden=false" /><div class="at-placeholder" hidden>${portraitPlaceholderSVG(initialsOf(m.name), nLabel)}</div>`
+                    : `<div class="at-placeholder">${portraitPlaceholderSVG(initialsOf(m.name), nLabel)}</div>`
+                }
+                ${m.unpublished ? `<span class="at-unpub-tag">EDITABLE PLACEHOLDER</span>` : ''}
+              </div>
+            </button>
+          </div>
+          <div class="at-member-copy">
+            <span class="at-kicker"><i></i>${num(i + 1)} / ${num(total)}${m.group ? ' · ' + esc(m.group.toUpperCase()) : ''}</span>
+            <h2>${esc(displayName)}</h2>
+            <div class="at-role">${esc(roleText)}</div>
+            ${m.description ? `<p class="at-desc">${esc(m.description)}</p>` : `<p class="at-desc at-desc-muted">Ready for biography, responsibilities, and links.</p>`}
+            <button type="button" class="at-open-link" data-at-open="${esc(m.id)}">Open profile →</button>
+          </div>
+        </article>`
+        })
+        .join('')}
+    </section>
+
+    <!-- Closing Conclusion -->
+    <section class="at-outro" id="at-outro">
+      <img src="assets/badge.webp" alt="STEM Echelon emblem" class="at-emblem" width="84" height="84" />
+      <h2>Together, we build what’s next.</h2>
+      <p class="at-subtitle">Explore club projects, connect with the community, or reach out with an idea.</p>
+      <div class="at-actions">
+        <button type="button" class="prime" data-page="showcase/projects">Explore Projects ↗</button>
+        <button type="button" class="line" data-page="contact">Contact the Club ↗</button>
+        <button type="button" class="line" data-to="library">Return to Library ↑</button>
+      </div>
+    </section>
+
+    <!-- Expanded Member Profile Dialog -->
+    <dialog id="at-modal" class="at-modal" aria-labelledby="at-modal-name">
+      <div class="at-modal-head">
+        <span class="at-kicker" id="at-modal-group"><i></i>PROFILE</span>
+        <button type="button" class="line" id="at-modal-close" aria-label="Close profile">Close ×</button>
+      </div>
+      <div id="at-modal-body"></div>
+    </dialog>
+  </div>`
+}
+
+// ── Route-Scoped Mount & Cleanup Controller ─────────────────────────────────
+
+let cleanupFn = null
+
+export function destroyAboutTeam() {
+  if (cleanupFn) {
+    cleanupFn()
+    cleanupFn = null
+  }
+  document.body.classList.remove('on-about')
+}
+
+export function mountAboutTeam() {
+  destroyAboutTeam()
+  const root = document.getElementById('at-page')
+  if (!root) return
+  document.body.classList.add('on-about')
+
+  const { members } = getTeamRoster()
+  const total = members.length
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const drone = document.getElementById('at-drone')
+  const scrollBar = document.getElementById('at-scroll-bar')
+  const railFill = document.getElementById('at-nav-rail-fill')
+  const curNumEl = document.getElementById('at-cur-num')
+  const selectorPop = document.getElementById('at-selector-pop')
+  const selectorToggle = document.getElementById('at-selector-toggle')
+  const modal = document.getElementById('at-modal')
+  const cards = [...root.querySelectorAll('.at-member')]
+
+  let followDrone = !reduced
+  let activeIdx = 0
+  let hoveringPortrait = false
+  let lastTrigger = null
+  let modalOpen = false
+
+  // Build choreographed spline waypoints relative to viewport dimensions
+  function buildFlightWaypoints(vw, vh) {
+    // 0: distant intro entry -> 1: intro hover -> 2..12: members 01..11 -> 13: closing settle
+    return [
+      { x: vw * 0.88, y: vh * 0.14, z: 0.58, behind: false }, // distant entrance
+      { x: vw * 0.72, y: vh * 0.28, z: 1.0, behind: false }, // intro settle
+      // Members 01–03: gentle curved side approaches
+      { x: vw * 0.56, y: vh * 0.36, z: 1.02, behind: false },
+      { x: vw * 0.32, y: vh * 0.44, z: 0.96, behind: false },
+      { x: vw * 0.58, y: vh * 0.4, z: 0.92, behind: true }, // passes behind frame
+      // Members 04–06: wider S-shaped arcs & smooth depth pull closer
+      { x: vw * 0.24, y: vh * 0.34, z: 1.18, behind: false },
+      { x: vw * 0.72, y: vh * 0.46, z: 1.22, behind: false },
+      { x: vw * 0.28, y: vh * 0.5, z: 0.9, behind: true },
+      // Members 07–09: dynamic sweeping arcs & curved crossings
+      { x: vw * 0.68, y: vh * 0.32, z: 1.08, behind: false },
+      { x: vw * 0.22, y: vh * 0.54, z: 1.04, behind: false },
+      { x: vw * 0.62, y: vh * 0.42, z: 0.9, behind: true },
+      // Members 10–11: decelerating approach to final two
+      { x: vw * 0.36, y: vh * 0.44, z: 0.98, behind: false },
+      { x: vw * 0.56, y: vh * 0.48, z: 0.95, behind: false },
+      // Ending settle near club identity emblem
+      { x: vw * 0.5 - 68, y: vh * 0.32, z: 0.88, behind: false },
+    ]
+  }
+
+  let raf = 0
+  let curX = 0,
+    curY = 0,
+    curZ = 1,
+    curTilt = 0
+
+  function computeState() {
+    const vh = innerHeight,
+      vw = innerWidth
+    const isMobile = vw < 768
+    const docMax = Math.max(1, document.documentElement.scrollHeight - vh)
+    const p = clamp(scrollY / docMax)
+
+    if (scrollBar) scrollBar.style.transform = `scaleX(${p})`
+    if (railFill) railFill.style.width = `${p * 100}%`
+
+    // Determine active member & visibility
+    const centerY = vh * 0.48
+    let bestIdx = 0
+    let bestDist = Infinity
+    cards.forEach((card, i) => {
+      const r = card.getBoundingClientRect()
+      const mid = r.top + r.height * 0.45
+      const dist = Math.abs(mid - centerY)
+      const visible = r.top < vh * 0.88 && r.bottom > vh * 0.12
+      card.classList.toggle('is-visible', visible || reduced)
+      if (dist < bestDist) {
+        bestDist = dist
+        bestIdx = i
+      }
+    })
+    activeIdx = bestIdx
+    cards.forEach((c, i) => c.classList.toggle('is-active', i === activeIdx))
+    if (curNumEl) curNumEl.textContent = `${num(activeIdx + 1)} / ${num(total)}`
+    root.querySelectorAll('.at-sel-btn').forEach((btn, i) => {
+      btn.classList.toggle('is-current', i === activeIdx)
+    })
+
+    if (!drone) return { x: 0, y: 0, z: 1, dx: 0, behind: false }
+    if (!followDrone || reduced) {
+      // Parked quietly in corner in Browse Team or Reduced Motion mode
+      return { x: vw - (isMobile ? 76 : 140), y: isMobile ? 124 : 118, z: isMobile ? 0.65 : 0.72, dx: 0, behind: false }
+    }
+    if (isMobile) {
+      // Safe right-margin vertical flight path — never covers names, portraits, or buttons
+      return {
+        x: vw - 72,
+        y: clamp(128 + p * (vh - 230), 120, vh - 108),
+        z: 0.72 + Math.sin(p * Math.PI * 3) * 0.06,
+        dx: 0,
+        behind: false,
+      }
+    }
+    return sampleSpline(buildFlightWaypoints(vw, vh), p)
+  }
+
+  function tick(now) {
+    if (!drone) return
+    const tgt = computeState()
+    if (!modalOpen) {
+      const f = reduced ? 1 : 0.09
+      curX += (tgt.x - curX) * f
+      curY += (tgt.y - curY) * f
+      curZ += (tgt.z - curZ) * f
+      const bank = reduced ? 0 : clamp(tgt.dx * 0.028, -11, 11) + (hoveringPortrait ? 4 : 0)
+      curTilt += (bank - curTilt) * 0.12
+    }
+    const bob = reduced || modalOpen ? 0 : Math.sin(now / 600) * 5
+    const hoverScale = hoveringPortrait ? 1.07 : 1
+    drone.classList.toggle('is-behind', Boolean(tgt.behind))
+    drone.classList.toggle('is-hovering', hoveringPortrait)
+    drone.style.transform = `translate3d(${curX.toFixed(1)}px, ${(curY + bob).toFixed(1)}px, 0) scale(${(curZ * hoverScale).toFixed(3)}) rotate(${curTilt.toFixed(1)}deg)`
+    raf = requestAnimationFrame(tick)
+  }
+
+  // Initialize cleanly at frame 0 (no teleport jump from 0,0)
+  const initTgt = computeState()
+  curX = initTgt.x
+  curY = initTgt.y
+  curZ = initTgt.z
+  if (reduced) cards.forEach((c) => c.classList.add('is-visible'))
+
+  // Hover response on portraits
+  const onPointerOver = (e) => {
+    if (e.target.closest('.at-portrait-btn')) hoveringPortrait = true
+  }
+  const onPointerOut = (e) => {
+    if (e.target.closest('.at-portrait-btn')) hoveringPortrait = false
+  }
+
+  // Smooth member jump via Team Navigator
+  const gotoMember = (idx) => {
+    const i = clamp(idx, 0, total - 1)
+    cards[i]?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' })
+    if (selectorPop) {
+      selectorPop.hidden = true
+      selectorToggle?.setAttribute('aria-expanded', 'false')
+    }
+  }
+
+  // Profile Modal
+  const openModal = (id) => {
+    const m = members.find((x) => x.id === id)
+    if (!m || !modal) return
+    lastTrigger = document.activeElement
+    modalOpen = true
+    const idx = members.indexOf(m)
+    const displayName = m.name || `Member ${num(idx + 1)}`
+    const photo = m.unpublished ? '' : safePhotoUrl(m.image)
+    const links = Object.entries(m.links || {}).filter(([, href]) => url(href))
+
+    document.getElementById('at-modal-group').innerHTML =
+      `<i></i>${esc(m.unpublished ? `EDITABLE PLACEHOLDER · ${num(idx + 1)} / ${num(total)}` : (m.group || 'TEAM MEMBER').toUpperCase())}`
+
+    document.getElementById('at-modal-body').innerHTML = `
+      <div class="at-modal-grid">
+        <div class="at-modal-photo">
+          ${
+            photo
+              ? `<img src="${photo}" alt="${esc(displayName)}" class="at-photo" onerror="this.hidden=true;this.nextElementSibling.hidden=false" /><div class="at-placeholder" hidden>${portraitPlaceholderSVG(initialsOf(m.name), displayName)}</div>`
+              : `<div class="at-placeholder">${portraitPlaceholderSVG(initialsOf(m.name), displayName)}</div>`
+          }
+        </div>
+        <div class="at-modal-info">
+          <h2 id="at-modal-name">${esc(displayName)}</h2>
+          <div class="at-role">${esc(m.role || (m.unpublished ? 'Role not yet assigned' : 'Member'))}</div>
+          ${m.group ? `<div class="at-team-tag">${esc(m.group)}</div>` : ''}
+          ${m.description ? `<p class="pre at-desc">${esc(m.description)}</p>` : `<p class="at-desc at-desc-muted">No biography published yet. Update this profile in Admin Studio or <code>src/aboutTeam.js</code>.</p>`}
+          ${m.responsibilities?.length ? `<div class="at-detail-row"><small>Responsibilities</small><ul>${m.responsibilities.map((r) => `<li>${esc(r)}</li>`).join('')}</ul></div>` : ''}
+          ${m.skills?.length ? `<div class="at-detail-row"><small>Skills</small><div class="at-chips">${m.skills.map((s) => `<span>${esc(s)}</span>`).join('')}</div></div>` : ''}
+          ${m.achievements?.length ? `<div class="at-detail-row"><small>Verified Achievements</small><ul>${m.achievements.map((a) => `<li>${esc(a)}</li>`).join('')}</ul></div>` : ''}
+          ${links.length ? `<div class="at-modal-links">${links.map(([lbl, href]) => `<a class="line" target="_blank" rel="noopener noreferrer" href="${url(href)}">${esc(lbl)} ↗</a>`).join('')}</div>` : ''}
+        </div>
+      </div>`
+    if (!modal.open) modal.showModal()
+    document.getElementById('at-modal-close')?.focus({ preventScroll: true })
+  }
+
+  const closeModal = () => {
+    modalOpen = false
+    if (modal?.open) modal.close()
+    lastTrigger?.focus?.({ preventScroll: true })
+  }
+
+  const onClick = (e) => {
+    const b = e.target.closest('button')
+    if (e.target === modal) {
+      closeModal()
+      return
+    }
+    if (!b) return
+    if (b.dataset.atOpen) {
+      openModal(b.dataset.atOpen)
+      return
+    }
+    if (b.dataset.atGoto !== undefined) {
+      gotoMember(Number(b.dataset.atGoto))
+      return
+    }
+    if (b.dataset.atMv) {
+      const isMission = b.dataset.atMv === 'mission'
+      document.getElementById('at-tab-mission')?.classList.toggle('is-active', isMission)
+      document.getElementById('at-tab-mission')?.setAttribute('aria-selected', String(isMission))
+      document.getElementById('at-tab-vision')?.classList.toggle('is-active', !isMission)
+      document.getElementById('at-tab-vision')?.setAttribute('aria-selected', String(!isMission))
+      const txt = document.getElementById('at-mv-text')
+      if (txt) txt.textContent = isMission ? CLUB_MISSION : CLUB_VISION
+      return
+    }
+    switch (b.id) {
+      case 'at-modal-close':
+        closeModal()
+        break
+    }
+  }
+
+  const onKey = (e) => {
+    if (e.key === 'Escape') {
+      if (modal?.open) {
+        e.preventDefault()
+        closeModal()
+      } else if (selectorPop && !selectorPop.hidden) {
+        selectorPop.hidden = true
+        selectorToggle?.setAttribute('aria-expanded', 'false')
+        selectorToggle?.focus()
+      }
+    }
+  }
+
+  root.addEventListener('click', onClick)
+  root.addEventListener('pointerover', onPointerOver)
+  root.addEventListener('pointerout', onPointerOut)
+  addEventListener('keydown', onKey)
+  modal?.addEventListener('cancel', (e) => {
+    e.preventDefault()
+    closeModal()
+  })
+
+  raf = requestAnimationFrame(tick)
+
+  cleanupFn = () => {
+    cancelAnimationFrame(raf)
+    root.removeEventListener('click', onClick)
+    root.removeEventListener('pointerover', onPointerOver)
+    root.removeEventListener('pointerout', onPointerOut)
+    removeEventListener('keydown', onKey)
+  }
+}

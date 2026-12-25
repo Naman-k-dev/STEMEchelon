@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>STEM Echelon</title>
+    <meta name="theme-color" content="#F6F4EF" />
+    <meta
+      name="description"
+      content="Explore the STEM Echelon student club, its interactive lab, STEM Universe and library."
+    />
+    <script>
+      ;(function () {
+        try {
+          var saved = localStorage.getItem('stem.theme')
+          var mode =
+            saved === 'light' || saved === 'dark'
+              ? saved
+              : matchMedia('(prefers-color-scheme: light)').matches
+                ? 'light'
+                : 'dark'
+          document.documentElement.dataset.theme = mode
+          var m = document.querySelector('meta[name="theme-color"]')
+          if (m) m.content = mode === 'light' ? '#F6F4EF' : '#111311'
+        } catch (e) {
+          document.documentElement.dataset.theme = 'light'
+        }
+      })()
+    </script>
+    <link rel="icon" href="assets/badge.webp" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="config.js"></script>
+    <script defer src="echelon.js"></script>
+  </head>
+  <body>
+    <header>
+      <button class="brand" data-to="home"><img src="assets/badge.webp" alt="" />STEM Echelon</button>
+      <nav>
+        <button data-to="home">Overview</button><button data-to="lab">The Lab</button
+        ><button data-to="library">Library</button><button data-page="about">About Us</button>
+      </nav>
+      <div class="tools">
+        <button id="theme-toggle" aria-label="Switch color theme" title="Toggle theme" aria-pressed="false">
+          <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+        </button
+        ><button id="menu"><span class="grid"></span>Index</button>
+      </div>
+    </header>
+    <div id="scroll-progress" aria-hidden="true"></div>
+    <main id="journey">
+      <div id="pin">
+        <div class="room"></div>
+        <canvas id="scene" aria-hidden="true"></canvas>
+        <div class="mist"></div>
+        <section class="stop" id="welcome">
+          <div class="micro"><i></i> Student-led STEM club</div>
+          <h1>STEM<br /><em>Echelon</em></h1>
+          <p>
+            We’re a student community exploring science, technology, engineering and mathematics
+            through hands&#8209;on projects and challenges.
+          </p>
+          <div class="row">
+            <button class="prime" data-to="lab">Explore the lab <b>↓</b></button
+            ><button class="line" data-to="library">
+              <svg viewBox="0 0 24 24">
+                <path d="M12 6C8 4 5 4 2 5v14c3-1 6-1 10 1 4-2 7-2 10-1V5c-3-1-6-1-10 1v14" /></svg
+              >Open library
+            </button>
+          </div>
+        </section>
+        <section class="stop" id="mission">
+          <div class="micro"><i></i>Our mission</div>
+          <h2>From question <br />to <em>prototype.</em></h2>
+          <p>
+            We bring students together to test ideas, build technical skills and share what they
+            discover beyond the classroom.
+          </p>
+          <div id="domains"></div>
+        </section>
+        <section class="stop" id="lab">
+          <div class="micro"><i></i> 02 &nbsp; / &nbsp; The lab</div>
+          <h2>Learn by <br /><em>doing.</em></h2>
+          <p>
+            Discover upcoming events or explore the four STEM disciplines. Choose a station to begin.
+          </p>
+          <div class="row">
+            <button class="prime" data-station="events">Events <b>↗</b></button
+            ><button class="line" data-station="stem">STEM Universe <b>↗</b></button>
+          </div>
+          <button id="bulletin"></button>
+        </section>
+        <section class="stop" id="library">
+          <div class="micro"><i></i>03 &nbsp; / &nbsp; 5 volumes</div>
+          <h2>Ideas, bound <br />to <em>explore.</em></h2>
+          <p>Choose a book and open the door inside to visit its chapter.</p>
+          <button id="browse" class="line">Browse the index <b>↗</b></button>
+        </section>
+        <div id="targets"></div>
+        <div id="caption"><span></span></div>
+      </div>
+      <section id="highlights"></section>
+    </main>
+    <main id="chapter" hidden></main>
+    <div
+      class="book-overlay"
+      id="book-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Open selected book"
+      aria-hidden="true"
+    >
+      <div class="overlay-fog" data-close></div>
+      <div class="overlay-topbar">
+        <span><span class="live-dot"></span> ARCHIVE / BOOK SELECTION</span
+        ><button class="overlay-close" id="overlay-close" aria-label="Close book">
+          ✕ <span>ESC</span>
+        </button>
+      </div>
+      <div class="book-stage" id="book-stage">
+        <div class="book-spread">
+          <div class="book-page book-page--left" aria-hidden="true">
+            <div class="page-faint-grid"></div>
+          </div>
+          <div class="book-page book-page--right">
+            <div class="page-faint-grid"></div>
+            <div class="right-page-inside">
+              <span class="inner-eyebrow">NEXT / INSIDE THIS VOLUME</span>
+              <div class="portal-caption">
+                <span class="portal-overline">INTERACTIVE ACCESS POINT</span
+                ><strong id="portal-name">The Archive</strong>
+                <p>Open the door to enter.</p>
+              </div>
+              <button class="portal" id="portal" aria-label="Open door to selected chapter">
+                <span class="portal-arch"
+                  ><span class="portal-door"
+                    ><span class="door-led"></span><span class="door-glyph">↗</span
+                    ><span class="door-open-label">OPEN<br />DOOR</span
+                    ><span class="door-handle"></span></span
+                  ><span class="portal-inside"
+                    ><span>ENTER<br />CHAPTER →</span></span
+                  ></span
+                >
+              </button>
+              <div class="page-bottom"><span>STEM ECHELON</span><span>↗</span></div>
+            </div>
+          </div>
+          <div class="book-cover" id="book-cover">
+            <div class="cover-front">
+              <span class="cover-mini">STEM / ECHELON</span
+              ><span class="cover-geometry" aria-hidden="true"
+                ><svg viewBox="0 0 170 170" fill="none">
+                  <circle cx="85" cy="85" r="55" stroke="currentColor" opacity=".4" />
+                  <circle cx="85" cy="85" r="38" stroke="currentColor" opacity=".7" />
+                  <path
+                    d="M85 5V165M5 85H165M28 28L142 142M142 28L28 142"
+                    stroke="currentColor"
+                    opacity=".35"
+                  />
+                  <circle cx="85" cy="85" r="12" fill="currentColor" /></svg
+              ></span>
+              <div class="cover-main">
+                <span class="cover-chapter" id="cover-number">VOLUME 01</span
+                ><strong id="cover-title">The Archive</strong
+                ><span id="cover-caption">STEM ECHELON COLLECTION</span>
+              </div>
+              <div class="cover-bottom">
+                <span>LEARN / EXPLORE / BUILD / SHARE</span><span>✳</span>
+              </div>
+            </div>
+            <div class="cover-reverse">
+              <span class="inner-eyebrow">ECHELON / FIELD GUIDE</span>
+              <div class="reverse-center">
+                <span class="reverse-serial" id="reverse-number">01</span>
+                <h2 id="reverse-title">The Archive</h2>
+                <p id="reverse-description">Explore STEM Echelon.</p>
+              </div>
+              <div class="reverse-bottom">CURATED FOR THE CURIOUS <span>✳</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="overlay-instruction" id="overlay-instruction">
+          <span class="thin-line"></span><span>OPENING VOLUME</span><span class="ellipsis">•••</span>
+        </div>
+      </div>
+    </div>
+
+    <dialog id="panel"></dialog>
+    <div id="curtain"></div>
+    <div id="notice" role="status"></div>
+  </body>
+</html>

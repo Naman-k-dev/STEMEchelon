@@ -1,0 +1,16 @@
+{
+  "name": "stem-echelon",
+  "private": true,
+  "scripts": {
+    "build": "esbuild src/main.js --loader:.glb=binary --bundle --minify --legal-comments=eof --outfile=echelon.js",
+    "start": "python3 -m http.server 8000 --bind 127.0.0.1"
+  },
+  "dependencies": {
+    "three": "0.160.1",
+    "gsap": "3.15.1",
+    "firebase": "13.5.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}
