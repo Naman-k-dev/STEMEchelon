@@ -56,7 +56,7 @@ Open `http://127.0.0.1:8000/`. Hash routes work without server rewrites.
 | `echelon.js` | Built production bundle loaded by `index.html` (rebuild after editing `src/`) |
 | `firestore.rules` | Firestore security rules for optional future cloud publishing |
 | `src/` | Active modular ES source files (`main.js`, `scene.js`, `data.js`, route views) |
-| `assets/` | Club badge, lab backdrop, `instrument.glb`, local fonts, demo achievement photos, and licences |
+| `assets/` | SVG club badge and PW IOI wordmarks, lab backdrop, `instrument.glb`, local fonts, demo achievement photos, and licences |
 | `tools/` | Blender Python source scripts for the lab backdrop and 3D instrument |
 
 ## Feedback Integration

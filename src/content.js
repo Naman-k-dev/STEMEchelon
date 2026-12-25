@@ -242,7 +242,7 @@ export function photos() {
     .map((r) => [url(r.image), r.title])
     .concat([
       ['assets/laboratory.webp', 'Inside the lab · architectural render'],
-      ['assets/badge.webp', 'STEM Echelon · orbital badge'],
+      ['assets/stem-echelon-emblem.svg', 'STEM Echelon · orbital badge'],
     ])
 }
 export const articles = [

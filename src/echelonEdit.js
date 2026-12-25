@@ -248,7 +248,7 @@ export function renderEditHTML() {
       <div class="ee-ghost-type" id="ee-ghost-type" aria-hidden="true">EDIT</div>
       <div class="ee-hero-inner" id="ee-hero-inner">
         <div class="ee-masthead-top">
-          <img src="assets/badge.webp" alt="STEM Echelon emblem" class="ee-badge" width="44" height="44" />
+          <img src="assets/stem-echelon-emblem.svg" alt="STEM Echelon emblem" class="ee-badge" width="44" height="44" />
           <span class="ee-kicker"><i></i>AN INITIATIVE OF STEM ECHELON</span>
         </div>
 

@@ -188,7 +188,7 @@ export function renderAboutHTML() {
     <!-- Introduction -->
     <section class="at-hero" id="at-intro">
       <div class="at-hero-brand">
-        <img src="assets/badge.webp" alt="STEM Echelon emblem" class="at-emblem-sm" width="52" height="52" />
+        <img src="assets/stem-echelon-emblem.svg" alt="STEM Echelon emblem" class="at-emblem-sm" width="52" height="52" />
         <span class="at-kicker"><i></i>STUDENT-LED STEM COMMUNITY</span>
       </div>
       <h1 tabindex="-1">THE MINDS<br/>BEHIND <em>ECHELON</em></h1>
@@ -196,6 +196,15 @@ export function renderAboutHTML() {
       <p class="at-lead">
         STEM Echelon is a student-led club driven by curiosity, collaboration, and practical discovery across science, technology, engineering, and mathematics.
       </p>
+
+      <!-- Institutional identity; transparent PNG-free vector artwork for both site themes. -->
+      <div class="at-college-id" aria-label="STEM Echelon at PW Institute of Innovation">
+        <span class="at-college-logo">
+          <img class="at-college-logo--light" src="assets/brands/pw-ioi-light.svg" alt="" width="260" height="68" loading="lazy" />
+          <img class="at-college-logo--dark" src="assets/brands/pw-ioi-dark.svg" alt="" width="260" height="68" loading="lazy" />
+        </span>
+        <span class="at-college-caption"><span class="at-college-label">OUR COLLEGE</span><strong>A student-led STEM club at PW Institute of Innovation.</strong></span>
+      </div>
 
       <!-- Lightweight interactive Mission / Vision switcher -->
       <div class="at-mv-box" aria-label="Club mission and vision">
@@ -255,7 +264,7 @@ export function renderAboutHTML() {
 
     <!-- Closing Conclusion -->
     <section class="at-outro" id="at-outro">
-      <img src="assets/badge.webp" alt="STEM Echelon emblem" class="at-emblem" width="84" height="84" />
+      <img src="assets/stem-echelon-emblem.svg" alt="STEM Echelon emblem" class="at-emblem" width="84" height="84" />
       <h2>Together, we build what’s next.</h2>
       <p class="at-subtitle">Explore club projects, connect with the community, or reach out with an idea.</p>
       <div class="at-actions">
