@@ -710,9 +710,10 @@ body.has-overlay {
   width: min(840px, 90vw);
   height: min(510px, 62vh);
   position: relative;
+  -webkit-transform-style: preserve-3d;
   transform-style: preserve-3d;
   perspective: 1800px;
-  filter: drop-shadow(0 26px 28px #000000aa);
+  /* Avoid filter here: it flattens the 3D cover faces in Safari. */
 }
 .book-spread::after {
   content: '';
@@ -741,7 +742,9 @@ body.has-overlay {
   overflow: hidden;
   opacity: 0;
   transition: opacity 0.5s 0.15s;
+  /* Surface shadow rather than a filter on the 3D parent. */
   box-shadow:
+    0 22px 30px -15px #00000088,
     inset 1px 1px 4px #f0eee8,
     inset -2px 0 11px #2d312f29;
 }
@@ -773,6 +776,7 @@ body.has-overlay {
   transform: rotateY(0deg);
   transition: transform 1.25s cubic-bezier(0.21, 0.68, 0.14, 1) 0.18s;
   z-index: 8;
+  -webkit-transform-style: preserve-3d;
   transform-style: preserve-3d;
   box-shadow: 6px 3px 20px #00000066;
 }
@@ -784,10 +788,14 @@ body.has-overlay {
 .cover-reverse {
   position: absolute;
   inset: 0;
+  -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
   overflow: hidden;
 }
 .cover-front {
+  /* Separate the opposing faces by a fraction of a pixel. */
+  -webkit-transform: translateZ(0.5px);
+  transform: translateZ(0.5px);
   color: #e1ded6;
   padding: 30px 32px;
   background:
@@ -861,7 +869,8 @@ body.has-overlay {
   color: #b0b0a8;
 }
 .cover-reverse {
-  transform: rotateY(180deg);
+  -webkit-transform: rotateY(180deg) translateZ(0.5px);
+  transform: rotateY(180deg) translateZ(0.5px);
   background: linear-gradient(105deg, #d9d6cd, #e3e0d8 40%, #e3e0d8);
   color: #202323;
   border: 1px solid #7e847f;
