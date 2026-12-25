@@ -963,12 +963,19 @@ body.has-overlay {
   width: 176px;
   height: 218px;
   margin-top: -8px;
+  -webkit-perspective: 640px;
   perspective: 640px;
-  transition: transform 0.2s;
-  isolation: isolate;
+  /* Avoid a nested isolate+hover-scale layer that drops out in Safari/WebKit. */
+  z-index: 0;
 }
-.portal:hover {
-  transform: scale(1.045);
+.portal:hover .portal-arch,
+.portal:focus-visible .portal-arch {
+  /* Hover feedback lives on the stationary arch, not the 3D door layer. */
+  box-shadow:
+    0 0 0 3px #a9aaa2,
+    0 0 0 5px #272a29,
+    0 0 29px #424643c2,
+    inset 0 0 15px #151818;
 }
 .portal::before {
   content: '';
@@ -1009,8 +1016,12 @@ body.has-overlay {
   box-shadow:
     inset 2px 0 9px #7b817c55,
     inset -5px 0 12px #000000bb;
+  -webkit-transform-origin: 0 50%;
   transform-origin: 0 50%;
-  transform: rotateY(0deg);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  -webkit-transform: translateZ(0.5px) rotateY(0deg);
+  transform: translateZ(0.5px) rotateY(0deg);
   transition: transform 0.7s cubic-bezier(0.23, 0.8, 0.21, 1);
   display: flex;
   align-items: center;
@@ -1018,11 +1029,6 @@ body.has-overlay {
   flex-direction: column;
   gap: 9px;
   z-index: 2;
-}
-.portal:hover .portal-door {
-  box-shadow:
-    inset 3px 0 14px #c4c1b8a1,
-    inset -5px 0 12px #000000aa;
 }
 .door-led {
   position: absolute;
@@ -1082,7 +1088,8 @@ body.has-overlay {
   font-size: 18px;
 }
 .book-overlay.is-entering .portal-door {
-  transform: rotateY(-115deg);
+  -webkit-transform: translateZ(0.5px) rotateY(-115deg);
+  transform: translateZ(0.5px) rotateY(-115deg);
 }
 .book-overlay.is-entering .portal::after {
   background: radial-gradient(ellipse, #91958fdc, transparent 75%);
@@ -2027,7 +2034,7 @@ dialog.viewer {
     margin: -19px 0;
   }
   .portal:hover {
-    transform: scale(0.7);
+    transform: scale(0.66);
   }
   .overlay-instruction {
     font-size: 8px;
