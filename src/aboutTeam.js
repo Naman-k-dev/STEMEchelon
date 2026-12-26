@@ -8,14 +8,14 @@ const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(x, b))
 const CLUB_MISSION =
   'To encourage curiosity, strengthen technical and analytical skills, and create opportunities for students to learn, experiment, collaborate, and build solutions to real-world problems.'
 const CLUB_VISION =
-  'To develop an active STEM community where students can transform their ideas into projects, develop confidence through practical experience, and inspire one another to explore new possibilities.'
+  'To develop an active tech community where students can transform their ideas into projects, develop confidence through practical experience, and inspire one another to explore new possibilities.'
 
 // Photo directory convention for real member photographs
 export const MEMBER_PHOTO_DIR = 'assets/members/'
 
-// ── Separated Editable Member Data Structure (11 ordered placeholders) ──────
+// ── Separated Editable Member Data Structure (12 ordered placeholders) ──────
 // Replace fields directly or publish `section: "team"` records via Admin Studio.
-export const TEAM_PLACEHOLDERS = Array.from({ length: 11 }, (_, i) => {
+export const TEAM_PLACEHOLDERS = Array.from({ length: 12 }, (_, i) => {
   const n = num(i + 1)
   return {
     id: `member-${n}`,
@@ -62,11 +62,11 @@ export function getTeamRoster() {
     .map(normalizePublished)
     .sort((a, b) => a.order - b.order)
 
-  if (published.length >= 11) {
+  if (published.length >= 12) {
     return { hasPublished: true, members: published }
   }
   if (published.length > 0) {
-    // Keep published members first and pad editable placeholders up to 11
+    // Keep published members first and pad editable placeholders up to 12
     const padded = [
       ...published,
       ...TEAM_PLACEHOLDERS.slice(published.length).map((slot, k) => ({
@@ -162,7 +162,7 @@ function sampleSpline(points, u) {
   return { x, y, z, dx, behind }
 }
 
-// Entrance variations cycling coherently across the 11 members
+// Entrance variations cycling coherently across the 12 members
 const VARIANTS = ['var-slide', 'var-rise', 'var-depth', 'var-curtain']
 
 // ── Markup Generator for #/about ────────────────────────────────────────────
@@ -189,12 +189,12 @@ export function renderAboutHTML() {
     <section class="at-hero" id="at-intro">
       <div class="at-hero-brand">
         <img src="assets/stem-echelon-emblem.svg" alt="STEM Echelon emblem" class="at-emblem-sm" width="52" height="52" />
-        <span class="at-kicker"><i></i>STUDENT-LED STEM COMMUNITY</span>
+        <span class="at-kicker"><i></i>STUDENT-LED TECH COMMUNITY</span>
       </div>
       <h1 tabindex="-1">THE MINDS<br/>BEHIND <em>ECHELON</em></h1>
-      <p class="at-subtitle">Meet the people shaping our STEM community.</p>
+      <p class="at-subtitle">Meet the people shaping our tech community.</p>
       <p class="at-lead">
-        STEM Echelon is a student-led club driven by curiosity, collaboration, and practical discovery across science, technology, engineering, and mathematics.
+        STEM Echelon is a student-led Tech Club driven by curiosity, collaboration, and practical discovery across science, technology, engineering, and mathematics.
       </p>
 
       <!-- Institutional identity; transparent PNG-free vector artwork for both site themes. -->
@@ -203,7 +203,7 @@ export function renderAboutHTML() {
           <img class="at-college-logo--light" src="assets/brands/pw-ioi-light.svg?v=3" alt="" width="260" height="68" loading="lazy" />
           <img class="at-college-logo--dark" src="assets/brands/pw-ioi-dark.svg?v=3" alt="" width="260" height="68" loading="lazy" />
         </span>
-        <span class="at-college-caption"><span class="at-college-label">OUR COLLEGE</span><strong>A student-led STEM club at PW Institute of Innovation.</strong></span>
+        <span class="at-college-caption"><span class="at-college-label">OUR COLLEGE</span><strong>A student-led Tech Club at PW Institute of Innovation.</strong></span>
       </div>
 
       <!-- Lightweight interactive Mission / Vision switcher -->
@@ -223,7 +223,7 @@ export function renderAboutHTML() {
       <div class="at-hero-cue">Scroll to begin the expedition ↓</div>
     </section>
 
-    <!-- 11-Member Choreographed Sequence -->
+    <!-- 12-Member Choreographed Sequence -->
     <section class="at-sequence" id="at-sequence" aria-label="Club team members">
       <div class="at-path-line" aria-hidden="true"></div>
       ${members
@@ -323,7 +323,7 @@ export function mountAboutTeam() {
 
   // Build choreographed spline waypoints relative to viewport dimensions
   function buildFlightWaypoints(vw, vh) {
-    // 0: distant intro entry -> 1: intro hover -> 2..12: members 01..11 -> 13: closing settle
+    // 0: distant intro entry -> 1: intro hover -> 2..13: members 01..12 -> 14: closing settle
     return [
       { x: vw * 0.88, y: vh * 0.14, z: 0.58, behind: false }, // distant entrance
       { x: vw * 0.72, y: vh * 0.28, z: 1.0, behind: false }, // intro settle
@@ -339,9 +339,10 @@ export function mountAboutTeam() {
       { x: vw * 0.68, y: vh * 0.32, z: 1.08, behind: false },
       { x: vw * 0.22, y: vh * 0.54, z: 1.04, behind: false },
       { x: vw * 0.62, y: vh * 0.42, z: 0.9, behind: true },
-      // Members 10–11: decelerating approach to final two
+      // Members 10–12: decelerating approach to final three
       { x: vw * 0.36, y: vh * 0.44, z: 0.98, behind: false },
       { x: vw * 0.56, y: vh * 0.48, z: 0.95, behind: false },
+      { x: vw * 0.42, y: vh * 0.42, z: 0.94, behind: false },
       // Ending settle near club identity emblem
       { x: vw * 0.5 - 68, y: vh * 0.32, z: 0.88, behind: false },
     ]

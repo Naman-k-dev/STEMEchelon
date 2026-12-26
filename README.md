@@ -1,6 +1,6 @@
 # STEM Echelon
 
-Interactive website for **STEM Echelon**, a student-led club exploring science, technology, engineering, and mathematics through hands-on projects, events, and publications.
+Interactive website for **STEM Echelon**, a student-led Tech Club at PW Institute of Innovation exploring science, technology, engineering, and mathematics through hands-on projects, events, and publications.
 
 ## Website Structure
 
