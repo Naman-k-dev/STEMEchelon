@@ -13680,3 +13680,25 @@ body.on-admin #chapter {
   .at-page .at-college-id { align-items: flex-start; padding: 18px 0; gap: 16px; }
   .at-page .at-college-caption { flex-basis: 100%; }
 }
+
+
+/* Admin Studio Auth Guard Badges */
+.ad-root .ad-auth-badge {
+  display: inline-block;
+  padding: 5px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--rule-strong);
+  background: var(--bg);
+}
+.ad-root .ad-auth-badge--warn {
+  color: var(--accent, #b45309);
+  border-color: color-mix(in srgb, currentColor 35%, transparent);
+}
+.ad-root .ad-auth-badge--danger {
+  color: #dc2626;
+  border-color: color-mix(in srgb, #dc2626 35%, transparent);
+}
+.ad-root .ad-auth-error {
+  color: #dc2626;
+  font-size: 13px;
+}

@@ -1,5 +1,6 @@
 import { cfg, store, signin, logout, save, remove, inbox } from './cloud'
 import { esc } from './content'
+import { ROLE_LABELS, can, isActiveProfile } from './permissions'
 
 /* -------------------------------------------------------------------------- */
 /*  Safe Helpers & Constants                                                  */
@@ -99,16 +100,49 @@ const PAGE_SLOTS = [
 export function renderAdminHTML() {
   const hasAuth = Boolean(cfg)
   const isSignedIn = Boolean(store?.uid)
-  const isAuthorized = Boolean(store?.role?.role && ['editor', 'admin', 'super'].includes(store.role.role))
+  const isVerified = Boolean(store?.emailVerified)
+  const access = store?.access || null
+  const isSuspended = Boolean(access && access.active === false)
+  const isAuthorized = Boolean(isVerified && isActiveProfile(access))
 
   if (hasAuth && !isSignedIn) {
     return `<div class="ad-root ad-root--auth" id="ad-root">
       <div class="ad-auth-box">
         <span class="ad-mono">STEM ECHELON</span>
         <h1 tabindex="-1">ADMIN STUDIO</h1>
-        <p>Sign in with your authorized Google account.</p>
+        <p>Sign in with your pre-authorized Google account to manage club content.</p>
         <button type="button" class="ad-btn ad-btn--prime" id="ad-signin">Continue with Google</button>
         <button type="button" class="ad-link-back" data-to="home">← Return to website</button>
+      </div>
+    </div>`
+  }
+
+  if (hasAuth && !isVerified) {
+    return `<div class="ad-root ad-root--auth" id="ad-root">
+      <div class="ad-auth-box">
+        <span class="ad-mono ad-auth-badge ad-auth-badge--warn">EMAIL VERIFICATION REQUIRED</span>
+        <h1 tabindex="-1">ADMIN STUDIO</h1>
+        <p>Your Google account email is not verified. Verify your email address before accessing Admin Studio.</p>
+        <code class="ad-uid">${esc(store.email || store.uid || '')}</code>
+        <div class="ad-row">
+          <button type="button" class="ad-btn ad-btn--line" id="ad-signout">Sign Out</button>
+          <button type="button" class="ad-btn ad-btn--line" data-to="home">← Return to website</button>
+        </div>
+      </div>
+    </div>`
+  }
+
+  if (hasAuth && isSuspended) {
+    return `<div class="ad-root ad-root--auth" id="ad-root">
+      <div class="ad-auth-box">
+        <span class="ad-mono ad-auth-badge ad-auth-badge--danger">ACCOUNT SUSPENDED</span>
+        <h1 tabindex="-1">ADMIN STUDIO</h1>
+        <p>Your Admin Studio access is currently suspended. Contact the Main Admin to reactivate your account.</p>
+        <code class="ad-uid">${esc(store.email || '')}</code>
+        <div class="ad-row">
+          <button type="button" class="ad-btn ad-btn--line" id="ad-signout">Sign Out</button>
+          <button type="button" class="ad-btn ad-btn--line" data-to="home">← Return to website</button>
+        </div>
       </div>
     </div>`
   }
@@ -116,10 +150,11 @@ export function renderAdminHTML() {
   if (hasAuth && !isAuthorized) {
     return `<div class="ad-root ad-root--auth" id="ad-root">
       <div class="ad-auth-box">
-        <span class="ad-mono">STEM ECHELON / ACCESS REQUIRED</span>
+        <span class="ad-mono ad-auth-badge ad-auth-badge--warn">ACCESS DENIED</span>
         <h1 tabindex="-1">ADMIN STUDIO</h1>
-        <p>Signed in, but no Admin Studio role is assigned to this Google account. Share this user ID with a club administrator:</p>
-        <code class="ad-uid">${esc(store.uid || '')}</code>
+        <p>Signed in, but this email is not listed in <code>accessControl</code>. Ask the Main Admin to pre-authorize this email:</p>
+        <code class="ad-uid">${esc(store.email || store.uid || '')}</code>
+        ${store.authError ? `<p class="ad-auth-error">Lookup error: ${esc(store.authError)}</p>` : ''}
         <div class="ad-row">
           <button type="button" class="ad-btn ad-btn--line" id="ad-signout">Sign Out</button>
           <button type="button" class="ad-btn ad-btn--line" data-to="home">← Return to website</button>
@@ -151,8 +186,8 @@ export function renderAdminHTML() {
 
       <div class="ad-side-foot">
         <div class="ad-identity">
-          <span class="ad-mono">${hasAuth ? esc(store.role?.role || 'Authorized') : 'Preview Mode'}</span>
-          <small>${hasAuth ? 'Google account connected' : 'No backend configured'}</small>
+          <span class="ad-mono">${hasAuth ? esc(ROLE_LABELS[access?.role] || access?.role || 'Authorized') : 'Preview Mode'}</span>
+          <small>${hasAuth ? esc(store.email || 'Google account connected') : 'No backend configured'}</small>
         </div>
         ${
           hasAuth
@@ -201,7 +236,7 @@ export function mountAdminStudio() {
   const main = document.getElementById('ad-main')
   if (!main) return
 
-  const hasAuth = Boolean(cfg && store?.role?.role)
+  const hasAuth = Boolean(cfg && isActiveProfile(store?.access))
   const formUrl = safeHttps(window.ECHELON_CONFIG?.suggestionFormUrl || '')
   let activeTab = 'overview'
   let subTab = 'projects' // for showcase (projects | achievements)
@@ -791,7 +826,7 @@ export function mountAdminStudio() {
       </form>
     </div>`
 
-    if (hasAuth && !formUrl && ['admin', 'super'].includes(store.role?.role)) {
+    if (hasAuth && (can(store.access, 'contact', 'edit') || can(store.access, 'contact', 'delete'))) {
       try {
         const list = await inbox()
         const host = main.querySelector('#ad-inbox-host')
