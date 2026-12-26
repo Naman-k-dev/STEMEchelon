@@ -19,6 +19,7 @@ const publicFiles = [
   'assets/members/member-03.webp',
   'assets/members/member-04.webp',
   'assets/members/member-05.webp',
+  'assets/members/member-06.webp',
   'assets/google-sans-latin-wght-normal.woff2',
   'assets/google-sans-code-latin-wght-normal.woff2',
   'assets/google-sans-symbols-wght-normal.woff2',
