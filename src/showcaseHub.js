@@ -2,6 +2,7 @@ import { store } from './cloud'
 import { esc } from './content'
 import { renderProjectsHTML, mountProjectsShowcase, destroyProjectsShowcase } from './projectsShowcase'
 import { renderAchievementsHTML, mountAchievementsSpotlight, destroyAchievementsSpotlight } from './achievementsSpotlight'
+import { renderInlineSectionBar } from './inlineEditor'
 
 /* -------------------------------------------------------------------------- */
 /*  Cross-Relationship Helpers (Genuine Published IDs Only)                   */
@@ -62,6 +63,7 @@ export function renderShowcaseHTML() {
           <button type="button" class="sh-pill" id="sh-jump-achievements">Achievements</button>
         </div>
       </div>
+      ${renderInlineSectionBar(['projects', 'achievements'], 'showcase', 'Projects & Achievements')}
 
       ${
         links.length

@@ -192,6 +192,12 @@ import { renderShowcaseHTML, mountShowcaseHub, destroyShowcaseHub } from './show
 import { renderStemUniverseHTML, mountStemUniverse, destroyStemUniverse } from './stemUniverse'
 import { renderContactHTML, mountContactPage, destroyContactPage } from './contactPage'
 import { renderAdminHTML, mountAdminStudio, destroyAdminStudio } from './adminStudio'
+import {
+  initInlineEditor,
+  syncInlineEditor,
+  getSiteOverride,
+  showInlineControls,
+} from './inlineEditor'
 let slow = false,
   lastDraw = 0,
   manual = false,
@@ -338,6 +344,46 @@ function motion() {
   })
 }
 function updateHome() {
+  const escText = (v) => String(v || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+  const homeOv = getSiteOverride('site-home')
+  if (homeOv) {
+    const h1 = $('#welcome h1')
+    const p = $('#welcome p')
+    const micro = $('#welcome .micro')
+    const cta = $('#welcome .prime')
+    if (h1 && homeOv.headline) h1.textContent = homeOv.headline
+    if (p && homeOv.intro) p.textContent = homeOv.intro
+    if (micro && homeOv.featuredMessage) micro.innerHTML = '<i></i> ' + escText(homeOv.featuredMessage)
+    if (cta && homeOv.ctaLabel) cta.textContent = homeOv.ctaLabel
+  }
+  const labOv = getSiteOverride('site-lab')
+  if (labOv?.featuredNote) {
+    const lp = $('#lab p')
+    if (lp) lp.textContent = labOv.featuredNote
+  }
+  const libOv = getSiteOverride('site-library')
+  if (libOv?.intro) {
+    const libp = $('#library p')
+    if (libp) libp.textContent = libOv.intro
+  }
+
+  // Inject permission-gated inline Edit pills on Home / Lab / Library when Edit Mode is ON
+  const attachSitePill = (sel, docId, label, mod) => {
+    const host = $(sel)
+    if (!host) return
+    host.querySelector('.ie-site-pill')?.remove()
+    if (!showInlineControls(mod, 'edit')) return
+    const b = document.createElement('button')
+    b.type = 'button'
+    b.className = 'ie-mini-btn ie-site-pill'
+    b.dataset.ieEditSite = docId
+    b.textContent = label
+    host.appendChild(b)
+  }
+  attachSitePill('#welcome', 'site-home', 'Edit Homepage Copy', 'homepage')
+  attachSitePill('#lab', 'site-lab', 'Edit Lab Copy', 'clubInfo')
+  attachSitePill('#library', 'site-library', 'Edit Library Copy', 'clubInfo')
+
   $('#highlights').innerHTML = highlights()
   let a = bulletin()
   $('#bulletin').textContent = a[0]
@@ -602,6 +648,7 @@ function reveal() {
 }
 function refresh() {
   updateHome()
+  syncInlineEditor(state.id || 'home')
   if (state.id && !$('#feedback textarea')?.value) {
     let y = scrollY
     page(state.id)
@@ -668,6 +715,7 @@ function switchTo(k, y) {
     read()
     state.p = progress
   }
+  syncInlineEditor(id || parsed.id || 'home')
   document.title = (id ? names[id] + ' · ' : '') + 'STEM Echelon'
   read()
   reveal()
@@ -844,6 +892,8 @@ let initial = fromHash()
 motion()
 updateHome()
 switchTo(initial)
+initInlineEditor({ refresh, route })
+chapter.addEventListener('ie-force-refresh', () => refresh())
 requestAnimationFrame(frame)
 start(refresh).catch(() => notice('Club data unavailable. Please check the connection.'))
 canvas.addEventListener('webglcontextlost', fallback)

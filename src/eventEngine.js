@@ -4,6 +4,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import * as cloud from './cloud'
 import { esc, url } from './content'
 import { num } from './data'
+import { renderInlineSectionBar } from './inlineEditor'
 
 const pi = Math.PI,
   tau = pi * 2,
@@ -293,6 +294,7 @@ export function renderEventsHTML() {
         <a href="#ev-calendar" data-ev-jump="ev-calendar">Calendar</a>
       </div>
     </header>
+    ${renderInlineSectionBar(['events'], 'events', 'Events & Annual Event Clock')}
 
     <section class="ev-stage-wrap" id="ev-top">
       <div class="ev-content-col">

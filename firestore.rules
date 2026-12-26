@@ -1,26 +1,204 @@
 rules_version = '2';
 service cloud.firestore {
- match /databases/{database}/documents {
-  function signed(){return request.auth != null;}
-  function account(){return get(/databases/$(database)/documents/roles/$(request.auth.uid)).data;}
-  function owner(){return signed() && account().role == 'super';}
-  function admin(){return signed() && account().role in ['super','admin'];}
-  function edit(section){return admin() || (signed() && account().role == 'editor' && section in account().sections);}
-  match /roles/{uid} {
-    allow get: if signed() && (request.auth.uid == uid || owner());
-    allow list: if owner();
-    allow create,update: if owner() && uid != request.auth.uid && request.resource.data.role in ['admin','editor'] && request.resource.data.sections is list;
-    allow delete: if owner() && uid != request.auth.uid;
+  match /databases/{database}/documents {
+
+    function isVerified() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email != null;
+    }
+
+    function callerEmail() {
+      return request.auth.token.email.lower();
+    }
+
+    function callerPath() {
+      return /databases/$(database)/documents/accessControl/$(callerEmail());
+    }
+
+    function hasCallerDoc() {
+      return isVerified() && exists(callerPath());
+    }
+
+    function callerData() {
+      return get(callerPath()).data;
+    }
+
+    function isActiveUser() {
+      return hasCallerDoc()
+        && callerData().active == true
+        && callerData().role in ['main_admin', 'admin', 'sub_admin', 'custom_authorizer'];
+    }
+
+    function isMainAdmin() {
+      return isActiveUser() && callerData().role == 'main_admin';
+    }
+
+    function callerPerms() {
+      return callerData().get('permissions', {});
+    }
+
+    function hasPerm(key) {
+      return isMainAdmin() || (isActiveUser() && callerPerms().get(key, false) == true);
+    }
+
+    function hasGov(key) {
+      return isMainAdmin()
+        || (key != 'manageAdmins' && isActiveUser() && callerPerms().get(key, false) == true);
+    }
+
+    function entryModule(section, docId) {
+      return section == 'site'
+        ? (docId == 'site-home'
+            ? 'homepage'
+            : (docId in ['site-about', 'site-lab', 'site-library']
+                ? 'clubInfo'
+                : (docId == 'site-settings' ? 'settings' : '')))
+        : (section == 'team'
+            ? 'team'
+            : (section == 'events'
+                ? 'events'
+                : (section in ['science', 'technology', 'engineering', 'mathematics']
+                    ? 'stem'
+                    : (section == 'edit'
+                        ? 'editIssues'
+                        : (section in ['projects', 'achievements']
+                            ? 'showcase'
+                            : (section == 'media'
+                                ? 'media'
+                                : (section == 'contact'
+                                    ? 'contact'
+                                    : (section == 'settings' ? 'settings' : ''))))))));
+    }
+
+    function validEntryShape(data, docId) {
+      return data.section in [
+          'site', 'team', 'events', 'science', 'technology',
+          'engineering', 'mathematics', 'edit', 'projects',
+          'achievements', 'media', 'contact', 'settings'
+        ]
+        && entryModule(data.section, docId) != ''
+        && data.get('status', 'published') in ['draft', 'published'];
+    }
+
+    function validAccessDoc(data, docEmail) {
+      return data.email is string
+        && data.email == data.email.lower()
+        && docEmail == data.email
+        && data.role in ['main_admin', 'admin', 'sub_admin', 'custom_authorizer']
+        && data.active is bool
+        && data.get('permissions', {}) is map;
+    }
+
+    function noGovFlags(perms) {
+      return !perms.get('manageAccess', false)
+        && !perms.get('manageAdmins', false)
+        && !perms.get('viewAuditLogs', false)
+        && !perms.get('backupRestore', false);
+    }
+
+    function modPermSubset(target, caller, mod) {
+      return (!target.get(mod + '_create', false) || caller.get(mod + '_create', false))
+        && (!target.get(mod + '_edit', false) || caller.get(mod + '_edit', false))
+        && (!target.get(mod + '_delete', false) || caller.get(mod + '_delete', false))
+        && (!target.get(mod + '_publish', false) || caller.get(mod + '_publish', false));
+    }
+
+    function permsAreSubset(target, caller) {
+      return modPermSubset(target, caller, 'homepage')
+        && modPermSubset(target, caller, 'clubInfo')
+        && modPermSubset(target, caller, 'team')
+        && modPermSubset(target, caller, 'events')
+        && modPermSubset(target, caller, 'stem')
+        && modPermSubset(target, caller, 'editIssues')
+        && modPermSubset(target, caller, 'showcase')
+        && modPermSubset(target, caller, 'media')
+        && modPermSubset(target, caller, 'contact')
+        && modPermSubset(target, caller, 'settings');
+    }
+
+    // Legacy collection explicitly locked down
+    match /roles/{uid} {
+      allow read, write: if false;
+    }
+
+    match /accessControl/{docEmail} {
+      allow get: if isVerified() && (docEmail == callerEmail() || isMainAdmin() || hasGov('manageAccess'));
+      allow list: if isMainAdmin() || hasGov('manageAccess');
+      allow create: if validAccessDoc(request.resource.data, docEmail)
+        && docEmail != callerEmail()
+        && (
+          (isMainAdmin() && request.resource.data.role in ['admin', 'sub_admin', 'custom_authorizer'])
+          || (
+            hasGov('manageAccess')
+            && request.resource.data.role == 'custom_authorizer'
+            && noGovFlags(request.resource.data.get('permissions', {}))
+            && permsAreSubset(request.resource.data.get('permissions', {}), callerPerms())
+          )
+        );
+      allow update: if validAccessDoc(request.resource.data, docEmail)
+        && docEmail != callerEmail()
+        && resource.data.role != 'main_admin'
+        && (
+          (isMainAdmin() && request.resource.data.role in ['admin', 'sub_admin', 'custom_authorizer'])
+          || (
+            hasGov('manageAccess')
+            && resource.data.role == 'custom_authorizer'
+            && request.resource.data.role == 'custom_authorizer'
+            && noGovFlags(request.resource.data.get('permissions', {}))
+            && permsAreSubset(request.resource.data.get('permissions', {}), callerPerms())
+          )
+        );
+      allow delete: if docEmail != callerEmail()
+        && resource.data.role != 'main_admin'
+        && (isMainAdmin() || (hasGov('manageAccess') && resource.data.role == 'custom_authorizer'));
+    }
+
+    match /entries/{id} {
+      allow read: if (resource.data.status == 'published' && resource.data.hidden != true) || isActiveUser();
+      allow create: if validEntryShape(request.resource.data, id)
+        && hasPerm(entryModule(request.resource.data.section, id) + '_create')
+        && (
+          (request.resource.data.get('status', 'draft') != 'published'
+            && request.resource.data.get('hidden', false) != true)
+          || hasPerm(entryModule(request.resource.data.section, id) + '_publish')
+        );
+      allow update: if validEntryShape(request.resource.data, id)
+        && entryModule(resource.data.section, id) != ''
+        && hasPerm(entryModule(resource.data.section, id) + '_edit')
+        && hasPerm(entryModule(request.resource.data.section, id) + '_edit')
+        && (
+          (request.resource.data.get('status', 'published') == resource.data.get('status', 'published')
+            && request.resource.data.get('hidden', false) == resource.data.get('hidden', false))
+          || (
+            hasPerm(entryModule(resource.data.section, id) + '_publish')
+            && hasPerm(entryModule(request.resource.data.section, id) + '_publish')
+          )
+        );
+      allow delete: if entryModule(resource.data.section, id) != ''
+        && hasPerm(entryModule(resource.data.section, id) + '_delete');
+    }
+
+    match /auditLogs/{id} {
+      allow read: if isMainAdmin() || hasGov('viewAuditLogs');
+      allow create: if isActiveUser()
+        && request.resource.data.actorEmail == callerEmail()
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.action is string
+        && request.resource.data.summary is string;
+      allow update, delete: if false;
+    }
+
+    match /inbox/{id} {
+      allow read, delete: if isMainAdmin() || hasPerm('contact_edit') || hasPerm('contact_delete');
+      allow create: if request.resource.data.keys().hasOnly(['kind', 'message', 'email', 'created'])
+        && request.resource.data.created == request.time
+        && request.resource.data.kind is string
+        && request.resource.data.kind.size() <= 120
+        && request.resource.data.message is string
+        && request.resource.data.message.size() <= 2400
+        && request.resource.data.email is string
+        && request.resource.data.email.size() <= 240;
+    }
   }
-  match /entries/{id} {
-    allow read: if true;
-    allow create: if edit(request.resource.data.section);
-    allow update: if edit(resource.data.section) && edit(request.resource.data.section);
-    allow delete: if edit(resource.data.section);
-  }
-  match /inbox/{id} {
-    allow read,delete: if admin();
-    allow create: if request.resource.data.keys().hasOnly(['kind','message','email','created']) && request.resource.data.created == request.time && request.resource.data.kind is string && request.resource.data.kind.size() <= 120 && request.resource.data.message is string && request.resource.data.message.size() <= 2400 && request.resource.data.email is string && request.resource.data.email.size() <= 240;
-  }
- }
 }
