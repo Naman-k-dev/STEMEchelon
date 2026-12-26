@@ -20,6 +20,16 @@ const TEAM_SEEDS = {
     description: 'Educator @ PhysicsWallah Limited',
     unpublished: false,
   },
+  3: {
+    name: 'Mayank',
+    role: 'Vice President',
+    description:
+      'Hey, I’m Mayank! A B.Tech CSE student at PW Institute of Innovation, into tech and an aspiring software engineer',
+    links: {
+      LinkedIn: 'https://www.linkedin.com/in/mayank-devrari-b548233b6',
+    },
+    unpublished: false,
+  },
   4: {
     name: 'Naman',
     role: 'Core Member',
