@@ -20,6 +20,16 @@ const TEAM_SEEDS = {
     description: 'Educator @ PhysicsWallah Limited',
     unpublished: false,
   },
+  4: {
+    name: 'Naman',
+    role: 'Core Member',
+    description:
+      'Building projects, exploring AI and cybersecurity, and turning ideas into real experiences. Developer of the STEM Echelon website.',
+    links: {
+      LinkedIn: 'https://www.linkedin.com/in/-naman/',
+    },
+    unpublished: false,
+  },
 }
 
 // ── Separated Editable Member Data Structure (12 ordered placeholders) ──────

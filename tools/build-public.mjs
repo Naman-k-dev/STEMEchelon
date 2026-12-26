@@ -16,6 +16,7 @@ const publicFiles = [
   'assets/brands/pw-ioi-dark.svg',
   'assets/laboratory.webp',
   'assets/members/member-01.webp',
+  'assets/members/member-04.webp',
   'assets/google-sans-latin-wght-normal.woff2',
   'assets/google-sans-code-latin-wght-normal.woff2',
   'assets/google-sans-symbols-wght-normal.woff2',
