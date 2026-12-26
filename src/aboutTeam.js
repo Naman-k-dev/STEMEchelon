@@ -17,6 +17,7 @@ const TEAM_SEEDS = {
   1: {
     name: 'Abhijeet Kar',
     role: 'Point of Contact',
+    description: 'Educator @ PhysicsWallah Limited',
     unpublished: false,
   },
 }
