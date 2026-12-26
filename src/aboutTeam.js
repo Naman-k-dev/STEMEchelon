@@ -13,23 +13,32 @@ const CLUB_VISION =
 // Photo directory convention for real member photographs
 export const MEMBER_PHOTO_DIR = 'assets/members/'
 
+const TEAM_SEEDS = {
+  1: {
+    name: 'Abhijeet Kar',
+    role: 'Point of Contact',
+    unpublished: false,
+  },
+}
+
 // ── Separated Editable Member Data Structure (12 ordered placeholders) ──────
 // Replace fields directly or publish `section: "team"` records via Admin Studio.
 export const TEAM_PLACEHOLDERS = Array.from({ length: 12 }, (_, i) => {
   const n = num(i + 1)
+  const seed = TEAM_SEEDS[i + 1] || {}
   return {
     id: `member-${n}`,
     order: i + 1,
-    name: '',
-    role: '',
-    group: '',
+    name: seed.name || '',
+    role: seed.role || '',
+    group: seed.group || '',
     image: `${MEMBER_PHOTO_DIR}member-${n}.webp`,
-    description: '',
-    responsibilities: [],
-    skills: [],
-    achievements: [],
-    links: {},
-    unpublished: true,
+    description: seed.description || '',
+    responsibilities: seed.responsibilities || [],
+    skills: seed.skills || [],
+    achievements: seed.achievements || [],
+    links: seed.links || {},
+    unpublished: seed.unpublished !== undefined ? seed.unpublished : true,
   }
 })
 
@@ -76,7 +85,8 @@ export function getTeamRoster() {
     ]
     return { hasPublished: true, members: padded }
   }
-  return { hasPublished: false, members: TEAM_PLACEHOLDERS.map((s) => ({ ...s })) }
+  const seeded = TEAM_PLACEHOLDERS.map((s) => ({ ...s }))
+  return { hasPublished: seeded.some((s) => !s.unpublished), members: seeded }
 }
 
 function initialsOf(name) {
@@ -254,7 +264,7 @@ export function renderAboutHTML() {
             <span class="at-kicker"><i></i>${num(i + 1)} / ${num(total)}${m.group ? ' · ' + esc(m.group.toUpperCase()) : ''}</span>
             <h2>${esc(displayName)}</h2>
             <div class="at-role">${esc(roleText)}</div>
-            ${m.description ? `<p class="at-desc">${esc(m.description)}</p>` : `<p class="at-desc at-desc-muted">Ready for biography, responsibilities, and links.</p>`}
+            ${m.description ? `<p class="at-desc">${esc(m.description)}</p>` : m.unpublished ? `<p class="at-desc at-desc-muted">Ready for biography, responsibilities, and links.</p>` : ''}
             <button type="button" class="at-open-link" data-at-open="${esc(m.id)}">Open profile →</button>
           </div>
         </article>`
