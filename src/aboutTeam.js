@@ -57,6 +57,13 @@ const TEAM_SEEDS = {
       'Hey, I’m Ankush! A B.Tech CSE student at PW Institute of Innovation, into tech and an aspiring software engineer',
     unpublished: false,
   },
+  8: {
+    name: 'Aman Kumar',
+    role: 'Core Member',
+    description:
+      'Hey, I’m Aman Kumar! A B.Tech CSE student at PW Institute of Innovation, into tech and an aspiring software engineer',
+    unpublished: false,
+  },
 }
 
 // ── Separated Editable Member Data Structure (12 ordered placeholders) ──────
