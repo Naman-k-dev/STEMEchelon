@@ -30,6 +30,16 @@ const TEAM_SEEDS = {
     },
     unpublished: false,
   },
+  5: {
+    name: 'Shaurya Goyal',
+    role: 'Core Member',
+    description:
+      'Hey, I’m Shaurya Goyal! A B.Tech CSE student at PW Institute of Innovation, into tech and fitness, and an aspiring software engineer',
+    links: {
+      LinkedIn: 'https://www.linkedin.com/in/shaurya-goyal-5887473a4',
+    },
+    unpublished: false,
+  },
 }
 
 // ── Separated Editable Member Data Structure (12 ordered placeholders) ──────
