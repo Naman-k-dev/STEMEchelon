@@ -1,6 +1,7 @@
 import { store } from './cloud'
 import { esc } from './content'
 import { num } from './data'
+import { renderInlineSectionBar } from './inlineEditor'
 
 /* -------------------------------------------------------------------------- */
 /*  Safe Helpers & Published Record Normalization                             */
@@ -165,6 +166,7 @@ export function renderStemUniverseHTML() {
       <nav class="sm-anchors" aria-label="Jump to discipline">
         ${DISCIPLINES.map((d) => `<button type="button" data-sm-jump="stem-${d.id}">${d.num} ${d.title}</button>`).join('')}
       </nav>
+      ${renderInlineSectionBar(['science', 'technology', 'engineering', 'mathematics'], 'stem', 'STEM Universe')}
     </section>
 
     <div class="sm-sections">

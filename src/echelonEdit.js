@@ -1,6 +1,7 @@
 import * as cloud from './cloud'
 import { esc, url } from './content'
 import { num } from './data'
+import { renderInlineSectionBar } from './inlineEditor'
 
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(x, b))
 
@@ -242,6 +243,7 @@ export function renderEditHTML() {
         <a href="#ee-contribute" data-ee-jump="ee-contribute">Contribute</a>
       </nav>
     </header>
+    ${renderInlineSectionBar(['edit'], 'editIssues', 'The Echelon Edit')}
 
     <!-- 1. Signature Hero: The Living Front Page (Multi-layered kinetic typography) -->
     <section class="ee-hero" id="ee-hero">

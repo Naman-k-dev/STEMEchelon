@@ -1,6 +1,14 @@
 import * as cloud from './cloud'
 import { esc, url } from './content'
 import { num } from './data'
+import {
+  isEditMode,
+  showInlineControls,
+  getSiteOverride,
+  openTeamMemberEditor,
+  openSiteEditor,
+  showToast,
+} from './inlineEditor'
 
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(x, b))
 
@@ -111,44 +119,55 @@ function normalizePublished(r, idx) {
       : typeof v === 'string' && v.trim()
         ? v.split(/[,;\n]+/).map((s) => s.trim()).filter(Boolean)
         : []
+  const links = r.links && typeof r.links === 'object' ? { ...r.links } : {}
+  if (r.linkedin) links.LinkedIn = r.linkedin
+  if (r.github) links.GitHub = r.github
+  if (r.email) links.Email = r.email
+  if (r.portfolio || r.socialUrl || r.link) links.Profile = r.portfolio || r.socialUrl || r.link
   return {
     id: r.id || `member-${num(idx + 1)}`,
     order: Number.isFinite(Number(r.order)) ? Number(r.order) : idx + 1,
-    name: r.title || r.name || '',
-    role: r.category || r.role || '',
+    name: r.name || r.title || '',
+    role: r.role || r.category || '',
     group: r.group || '',
-    image: r.image || r.photo || `${MEMBER_PHOTO_DIR}member-${num(idx + 1)}.webp`,
-    description: r.body || r.description || '',
+    image: r.image || r.photo || r.coverUrl || `${MEMBER_PHOTO_DIR}member-${num(idx + 1)}.webp`,
+    imagePosition: r.imagePosition || 'center top',
+    description: r.description || r.body || '',
     responsibilities: toArr(r.responsibilities),
     skills: toArr(r.skills || r.tech),
     achievements: toArr(r.achievements || r.result),
-    links: r.link ? { Profile: r.link } : r.links && typeof r.links === 'object' ? r.links : {},
+    links,
+    hidden: Boolean(r.hidden),
+    status: r.status || 'published',
     unpublished: false,
   }
 }
 
-export function getTeamRoster() {
-  const published = (cloud.store.records || [])
-    .filter((r) => r.section === 'team' && !r.hidden)
-    .map(normalizePublished)
-    .sort((a, b) => a.order - b.order)
+export function getTeamRoster(options = {}) {
+  const includeHidden = Boolean(options.includeHidden)
+  const rawTeam = (cloud.store.records || []).filter((r) => r && r.section === 'team')
+  const overrideMap = new Map(rawTeam.map((r, i) => [String(r.id), normalizePublished(r, i)]))
 
-  if (published.length >= 12) {
-    return { hasPublished: true, members: published }
+  const merged = []
+  const seen = new Set()
+
+  for (const slot of TEAM_PLACEHOLDERS) {
+    seen.add(slot.id)
+    if (overrideMap.has(slot.id)) {
+      const ov = overrideMap.get(slot.id)
+      if (!ov.hidden || includeHidden) merged.push(ov)
+    } else {
+      merged.push({ ...slot, imagePosition: 'center top', hidden: false, status: 'published' })
+    }
   }
-  if (published.length > 0) {
-    // Keep published members first and pad editable placeholders up to 12
-    const padded = [
-      ...published,
-      ...TEAM_PLACEHOLDERS.slice(published.length).map((slot, k) => ({
-        ...slot,
-        order: published.length + k + 1,
-      })),
-    ]
-    return { hasPublished: true, members: padded }
+
+  for (const [id, ov] of overrideMap.entries()) {
+    if (seen.has(id)) continue
+    if (!ov.hidden || includeHidden) merged.push(ov)
   }
-  const seeded = TEAM_PLACEHOLDERS.map((s) => ({ ...s }))
-  return { hasPublished: seeded.some((s) => !s.unpublished), members: seeded }
+
+  merged.sort((a, b) => (Number(a.order) || 999) - (Number(b.order) || 999))
+  return { hasPublished: rawTeam.length > 0 || merged.some((s) => !s.unpublished), members: merged }
 }
 
 function initialsOf(name) {
@@ -240,8 +259,20 @@ const VARIANTS = ['var-slide', 'var-rise', 'var-depth', 'var-curtain']
 // ── Markup Generator for #/about ────────────────────────────────────────────
 
 export function renderAboutHTML() {
-  const { hasPublished, members } = getTeamRoster()
+  const editing = isEditMode()
+  const { hasPublished, members } = getTeamRoster({ includeHidden: editing })
   const total = members.length
+  const aboutOv = getSiteOverride('site-about') || {}
+  const missionText = aboutOv.mission || CLUB_MISSION
+  const visionText = aboutOv.vision || CLUB_VISION
+  const leadText =
+    aboutOv.intro ||
+    'STEM Echelon is a student-led Tech Club driven by curiosity, collaboration, and practical discovery across science, technology, engineering, and mathematics.'
+  const canEditAbout = showInlineControls('clubInfo', 'edit')
+  const canAddMember = showInlineControls('team', 'create')
+  const canEditTeam = showInlineControls('team', 'edit')
+  const canPubTeam = showInlineControls('team', 'publish')
+  const canDelTeam = showInlineControls('team', 'delete')
 
   return `
   <div class="at-page" id="at-page">
@@ -266,8 +297,16 @@ export function renderAboutHTML() {
       <h1 tabindex="-1">THE MINDS<br/>BEHIND <em>ECHELON</em></h1>
       <p class="at-subtitle">Meet the people shaping our tech community.</p>
       <p class="at-lead">
-        STEM Echelon is a student-led Tech Club driven by curiosity, collaboration, and practical discovery across science, technology, engineering, and mathematics.
+        ${esc(leadText)}
       </p>
+      ${
+        canEditAbout || canAddMember
+          ? `<div class="ie-card-bar">
+              ${canEditAbout ? `<button type="button" class="ie-mini-btn" data-at-ie-about>Edit About Copy</button>` : ''}
+              ${canAddMember ? `<button type="button" class="ie-mini-btn ie-mini-btn--prime" data-at-ie-add>+ Add Team Member</button>` : ''}
+            </div>`
+          : ''
+      }
 
       <!-- Institutional identity; transparent PNG-free vector artwork for both site themes. -->
       <div class="at-college-id" aria-label="STEM Echelon at PW Institute of Innovation">
@@ -284,7 +323,7 @@ export function renderAboutHTML() {
           <button type="button" role="tab" id="at-tab-mission" class="at-mv-tab is-active" aria-selected="true" data-at-mv="mission">Mission</button>
           <button type="button" role="tab" id="at-tab-vision" class="at-mv-tab" aria-selected="false" data-at-mv="vision">Vision</button>
         </div>
-        <p class="at-mv-text" id="at-mv-text">${esc(CLUB_MISSION)}</p>
+        <p class="at-mv-text" id="at-mv-text">${esc(missionText)}</p>
       </div>
 
       ${
@@ -315,10 +354,11 @@ export function renderAboutHTML() {
               <div class="at-portrait-frame">
                 ${
                   photo
-                    ? `<img src="${photo}" alt="${esc(displayName)}" loading="lazy" class="at-photo" onerror="this.hidden=true;this.nextElementSibling.hidden=false" /><div class="at-placeholder" hidden>${portraitPlaceholderSVG(initialsOf(m.name), nLabel)}</div>`
+                    ? `<img src="${photo}" alt="${esc(displayName)}" loading="lazy" class="at-photo" style="object-position:${esc(m.imagePosition || 'center top')}" onerror="this.hidden=true;this.nextElementSibling.hidden=false" /><div class="at-placeholder" hidden>${portraitPlaceholderSVG(initialsOf(m.name), nLabel)}</div>`
                     : `<div class="at-placeholder">${portraitPlaceholderSVG(initialsOf(m.name), nLabel)}</div>`
                 }
                 ${m.unpublished ? `<span class="at-unpub-tag">EDITABLE PLACEHOLDER</span>` : ''}
+                ${m.hidden ? `<span class="at-unpub-tag">HIDDEN</span>` : ''}
               </div>
             </button>
           </div>
@@ -328,6 +368,17 @@ export function renderAboutHTML() {
             <div class="at-role">${esc(roleText)}</div>
             ${m.description ? `<p class="at-desc">${esc(m.description)}</p>` : m.unpublished ? `<p class="at-desc at-desc-muted">Ready for biography, responsibilities, and links.</p>` : ''}
             <button type="button" class="at-open-link" data-at-open="${esc(m.id)}">Open profile →</button>
+            ${
+              canEditTeam || canPubTeam || canDelTeam
+                ? `<div class="ie-card-bar">
+                    ${canEditTeam ? `<button type="button" class="ie-mini-btn" data-at-ie-edit="${esc(m.id)}">Edit</button>` : ''}
+                    ${canEditTeam && i > 0 ? `<button type="button" class="ie-mini-btn" data-at-ie-move="${esc(m.id)}:up" aria-label="Move up">↑</button>` : ''}
+                    ${canEditTeam && i < members.length - 1 ? `<button type="button" class="ie-mini-btn" data-at-ie-move="${esc(m.id)}:down" aria-label="Move down">↓</button>` : ''}
+                    ${canPubTeam ? `<button type="button" class="ie-mini-btn" data-at-ie-hide="${esc(m.id)}">${m.hidden ? 'Show' : 'Hide'}</button>` : ''}
+                    ${canDelTeam ? `<button type="button" class="ie-mini-btn ie-mini-btn--danger" data-at-ie-del="${esc(m.id)}">Delete</button>` : ''}
+                  </div>`
+                : ''
+            }
           </div>
         </article>`
         })
@@ -375,7 +426,7 @@ export function mountAboutTeam() {
   if (!root) return
   document.body.classList.add('on-about')
 
-  const { members } = getTeamRoster()
+  const { members } = getTeamRoster({ includeHidden: isEditMode() })
   const total = members.length
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
   const drone = document.getElementById('at-drone')
@@ -579,14 +630,97 @@ export function mountAboutTeam() {
       gotoMember(Number(b.dataset.atGoto))
       return
     }
+    if (b.dataset.atIeAbout !== undefined) {
+      openSiteEditor('site-about')
+      return
+    }
+    if (b.dataset.atIeAdd !== undefined) {
+      openTeamMemberEditor({ order: members.length + 1 }, true)
+      return
+    }
+    if (b.dataset.atIeEdit) {
+      const m = members.find((x) => x.id === b.dataset.atIeEdit)
+      if (m) openTeamMemberEditor(m, false)
+      return
+    }
+    if (b.dataset.atIeHide) {
+      const m = members.find((x) => x.id === b.dataset.atIeHide)
+      if (!m) return
+      const payload = {
+        section: 'team',
+        name: m.name,
+        role: m.role,
+        group: m.group,
+        order: m.order,
+        image: m.image,
+        imagePosition: m.imagePosition || 'center top',
+        description: m.description,
+        links: m.links || {},
+        status: 'published',
+        hidden: !m.hidden,
+        updatedAt: Date.now(),
+      }
+      cloud.save(m.id, payload).then(() => {
+        showToast(payload.hidden ? 'Member hidden.' : 'Member visible.', 'success')
+        const y = scrollY
+        root.closest('#chapter')?.dispatchEvent(new CustomEvent('ie-force-refresh', { bubbles: true }))
+        requestAnimationFrame(() => scrollTo(0, y))
+      }).catch((err) => showToast(`Failed: ${err?.code || 'error'}`, 'error'))
+      return
+    }
+    if (b.dataset.atIeDel) {
+      const m = members.find((x) => x.id === b.dataset.atIeDel)
+      if (!m) return
+      if (!window.confirm(`Delete or hide "${m.name || m.id}" from Firestore?`)) return
+      const hasDoc = (cloud.store.records || []).some((r) => r && r.section === 'team' && r.id === m.id)
+      const op = hasDoc
+        ? cloud.remove(m.id, 'team')
+        : cloud.save(m.id, { section: 'team', name: m.name, role: m.role, order: m.order, status: 'draft', hidden: true, updatedAt: Date.now() })
+      op.then(() => {
+        showToast(hasDoc ? 'Member deleted.' : 'Default member hidden via override.', 'success')
+        root.closest('#chapter')?.dispatchEvent(new CustomEvent('ie-force-refresh', { bubbles: true }))
+      }).catch((err) => showToast(`Failed: ${err?.code || 'error'}`, 'error'))
+      return
+    }
+    if (b.dataset.atIeMove) {
+      const [id, dir] = b.dataset.atIeMove.split(':')
+      const idx = members.findIndex((x) => x.id === id)
+      const swapIdx = dir === 'up' ? idx - 1 : idx + 1
+      if (idx < 0 || swapIdx < 0 || swapIdx >= members.length) return
+      const a = members[idx]
+      const c = members[swapIdx]
+      const toDoc = (m, order) => ({
+        section: 'team',
+        name: m.name,
+        role: m.role,
+        group: m.group,
+        order,
+        image: m.image,
+        imagePosition: m.imagePosition || 'center top',
+        description: m.description,
+        links: m.links || {},
+        status: m.status || 'published',
+        hidden: Boolean(m.hidden),
+        updatedAt: Date.now(),
+      })
+      Promise.all([
+        cloud.save(a.id, toDoc(a, swapIdx + 1)),
+        cloud.save(c.id, toDoc(c, idx + 1)),
+      ]).then(() => {
+        showToast('Member order updated.', 'success')
+        root.closest('#chapter')?.dispatchEvent(new CustomEvent('ie-force-refresh', { bubbles: true }))
+      }).catch((err) => showToast(`Reorder failed: ${err?.code || 'error'}`, 'error'))
+      return
+    }
     if (b.dataset.atMv) {
       const isMission = b.dataset.atMv === 'mission'
+      const aboutOv = getSiteOverride('site-about') || {}
       document.getElementById('at-tab-mission')?.classList.toggle('is-active', isMission)
       document.getElementById('at-tab-mission')?.setAttribute('aria-selected', String(isMission))
       document.getElementById('at-tab-vision')?.classList.toggle('is-active', !isMission)
       document.getElementById('at-tab-vision')?.setAttribute('aria-selected', String(!isMission))
       const txt = document.getElementById('at-mv-text')
-      if (txt) txt.textContent = isMission ? CLUB_MISSION : CLUB_VISION
+      if (txt) txt.textContent = isMission ? aboutOv.mission || CLUB_MISSION : aboutOv.vision || CLUB_VISION
       return
     }
     switch (b.id) {

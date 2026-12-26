@@ -13,6 +13,7 @@ import {
   logAudit,
 } from './cloud'
 import { esc } from './content'
+import { TEAM_PLACEHOLDERS } from './aboutTeam'
 import {
   MODULES,
   ACTIONS,
@@ -648,6 +649,13 @@ export function mountAdminStudio() {
                 <label>Group / Designation<input name="group" value="${esc(rec.group || '')}" placeholder="e.g. Core Team"></label>
                 <label>Department / Discipline<input name="department" value="${esc(rec.department || '')}" placeholder="Optional"></label>
                 <label>Profile Photo URL<input name="image" type="url" value="${esc(rec.image || rec.coverUrl || '')}" placeholder="https://… or assets/members/…"></label>
+                <label>Photo Crop / Focal Point
+                  <select name="imagePosition">
+                    <option value="center top" ${(rec.imagePosition || 'center top') === 'center top' ? 'selected' : ''}>Top (faces / portraits)</option>
+                    <option value="center center" ${rec.imagePosition === 'center center' ? 'selected' : ''}>Center</option>
+                    <option value="center bottom" ${rec.imagePosition === 'center bottom' ? 'selected' : ''}>Bottom</option>
+                  </select>
+                </label>
                 <label>Display Order<input name="order" type="number" min="1" value="${esc(rec.order ?? bySection('team').length + 1)}"></label>
                 <label>Portfolio / Social URL<input name="socialUrl" type="url" value="${esc(rec.socialUrl || '')}" placeholder="https://…"></label>
               </div>
@@ -659,6 +667,7 @@ export function mountAdminStudio() {
       }
 
       ${filterBar('Search team members…', 'team', 'team', '+ Add New Member')}
+      ${hasAuth && allow('team', 'create') ? `<div class="ad-row"><button type="button" class="ad-btn ad-btn--line ad-btn--sm" id="ad-sync-team-defaults">Sync Default Team Slots (01–12) to Firestore</button></div>` : ''}
 
       ${
         members.length
@@ -666,18 +675,22 @@ export function mountAdminStudio() {
               <thead><tr><th>Order</th><th>Name</th><th>Role</th><th>Group</th><th>Status</th><th>Actions</th></tr></thead>
               <tbody>${members
                 .map(
-                  (m) => `<tr>
+                  (m, idx) => `<tr>
                     <td>${esc(m.order ?? '—')}</td>
                     <td><strong>${esc(m.name || m.title || 'Unnamed')}</strong></td>
                     <td>${esc(m.role || '—')}</td>
                     <td>${esc(m.group || '—')}</td>
                     <td><span class="ad-status">${esc(m.hidden ? 'hidden' : m.status || 'published')}</span></td>
-                    <td><button type="button" class="ad-btn ad-btn--line ad-btn--sm" data-ad-edit="team:${esc(m.id)}">Edit</button></td>
+                    <td class="ad-row">
+                      ${allow('team', 'edit') && idx > 0 ? `<button type="button" class="ad-btn ad-btn--line ad-btn--sm" data-ad-move="team:${esc(m.id)}:up" aria-label="Move up">↑</button>` : ''}
+                      ${allow('team', 'edit') && idx < members.length - 1 ? `<button type="button" class="ad-btn ad-btn--line ad-btn--sm" data-ad-move="team:${esc(m.id)}:down" aria-label="Move down">↓</button>` : ''}
+                      <button type="button" class="ad-btn ad-btn--line ad-btn--sm" data-ad-edit="team:${esc(m.id)}">Edit</button>
+                    </td>
                   </tr>`,
                 )
                 .join('')}</tbody>
             </table></div>`
-          : `<div class="ad-empty"><strong>No matching team records.</strong><span>Add approved member profiles above.</span></div>`
+          : `<div class="ad-empty"><strong>No matching team records.</strong><span>Add approved member profiles above or click Sync Default Team Slots.</span></div>`
       }
     </div>`
 
@@ -1407,6 +1420,11 @@ export function mountAdminStudio() {
         <div><span>Persistence backend</span><strong>${hasAuth ? 'Firebase connected' : 'Local preview'}</strong></div>
       </div>
       <div class="ad-fb-card">
+        <span class="ad-mono">SEED DEFAULTS TO FIRESTORE</span>
+        <p>Write all default static site copy (Homepage, About, Lab, Library, Contact) and the 12 team member slots into Firestore so you can edit, hide, or reorder every item live.</p>
+        <button type="button" class="ad-btn ad-btn--prime" id="ad-sync-all-defaults" ${hasAuth && (isOwner || allow('team', 'create') || allow('clubInfo', 'create')) ? '' : 'disabled'}>Sync All Defaults to Firestore</button>
+      </div>
+      <div class="ad-fb-card">
         <span class="ad-mono">JSON BACKUP EXPORT</span>
         <p>Download all loaded records as a JSON file (or paste into <code>config.js</code> <code>entries</code> for static fallback).</p>
         <button type="button" class="ad-btn ad-btn--prime" id="ad-export-json" ${canBackup ? '' : 'disabled'}>Export JSON Backup ↓</button>
@@ -1645,6 +1663,102 @@ export function mountAdminStudio() {
     if (e.target.closest('[data-ad-cancel]')) {
       if (!confirmLeaveDirty()) return
       dirtyForm = false; editingId = null; editingKind = null; setNotice('')
+      renderActive()
+      return
+    }
+
+    // Sync Default Seed Items into Firestore
+    if (e.target.closest('#ad-sync-team-defaults') && hasAuth) {
+      let synced = 0
+      try {
+        for (const slot of TEAM_PLACEHOLDERS) {
+          if ((store.records || []).some((r) => r && r.section === 'team' && r.id === slot.id)) continue
+          await save(slot.id, {
+            section: 'team',
+            name: slot.name,
+            role: slot.role,
+            group: slot.group,
+            order: slot.order,
+            image: slot.image,
+            imagePosition: 'center top',
+            description: slot.description,
+            links: slot.links || {},
+            status: 'published',
+            hidden: false,
+            updatedAt: Date.now(),
+          })
+          synced++
+        }
+        setNotice(`Synced ${synced} default team records to Firestore.`, 'success')
+      } catch (err) {
+        setNotice(`Sync failed: ${err?.code || 'check permissions.'}`, 'error')
+      }
+      renderTeam()
+      return
+    }
+    if (e.target.closest('#ad-sync-all-defaults') && hasAuth) {
+      let synced = 0
+      try {
+        const siteDefaults = [
+          { id: 'site-home', section: 'site', mod: 'homepage', data: { headline: 'STEM Echelon', intro: 'We’re a student community exploring science, technology, engineering and mathematics through hands-on projects and challenges.', featuredMessage: 'PW IOI / Student-led Tech Club', ctaLabel: 'Explore the lab ↓' } },
+          { id: 'site-about', section: 'site', mod: 'clubInfo', data: { intro: 'STEM Echelon is a student-led Tech Club driven by curiosity, collaboration, and practical discovery across science, technology, engineering, and mathematics.', mission: 'To encourage curiosity, strengthen technical and analytical skills, and create opportunities for students to learn, experiment, collaborate, and build solutions to real-world problems.', vision: 'To develop an active tech community where students can transform their ideas into projects, develop confidence through practical experience, and inspire one another to explore new possibilities.' } },
+          { id: 'site-lab', section: 'site', mod: 'clubInfo', data: { featuredNote: 'Discover upcoming events or explore the four STEM disciplines. Choose a station to begin.' } },
+          { id: 'site-library', section: 'site', mod: 'clubInfo', data: { intro: 'Choose a book and open the door inside to visit its chapter.' } },
+          { id: 'site-contact', section: 'contact', mod: 'contact', data: { heading: 'YOUR VOICE MATTERS.', lead: 'Share an idea, suggestion, or website feedback directly with our team.' } },
+        ]
+        for (const item of siteDefaults) {
+          if (!allow(item.mod, 'create')) continue
+          if ((store.records || []).some((r) => r && r.id === item.id)) continue
+          await save(item.id, { section: item.section, ...item.data, status: 'published', hidden: false, updatedAt: Date.now() })
+          synced++
+        }
+        if (allow('team', 'create')) {
+          for (const slot of TEAM_PLACEHOLDERS) {
+            if ((store.records || []).some((r) => r && r.section === 'team' && r.id === slot.id)) continue
+            await save(slot.id, {
+              section: 'team',
+              name: slot.name,
+              role: slot.role,
+              group: slot.group,
+              order: slot.order,
+              image: slot.image,
+              imagePosition: 'center top',
+              description: slot.description,
+              links: slot.links || {},
+              status: 'published',
+              hidden: false,
+              updatedAt: Date.now(),
+            })
+            synced++
+          }
+        }
+        setNotice(`Synced ${synced} default site & team records to Firestore.`, 'success')
+      } catch (err) {
+        setNotice(`Sync failed: ${err?.code || 'check permissions.'}`, 'error')
+      }
+      renderPublishing()
+      return
+    }
+
+    // Reorder rows (↑ / ↓)
+    const moveBtn = e.target.closest('[data-ad-move]')
+    if (moveBtn && hasAuth) {
+      const [sec, id, dir] = moveBtn.dataset.adMove.split(':')
+      const list = bySection(sec).sort((a, b) => (Number(a.order) || 999) - (Number(b.order) || 999))
+      const idx = list.findIndex((x) => x.id === id)
+      const swapIdx = dir === 'up' ? idx - 1 : idx + 1
+      if (idx < 0 || swapIdx < 0 || swapIdx >= list.length) return
+      const a = list[idx]
+      const b = list[swapIdx]
+      const ordA = Number.isFinite(Number(a.order)) ? Number(a.order) : idx + 1
+      const ordB = Number.isFinite(Number(b.order)) ? Number(b.order) : swapIdx + 1
+      try {
+        await save(a.id, { ...a, order: ordA === ordB ? swapIdx + 1 : ordB, status: a.status || 'published', hidden: Boolean(a.hidden) })
+        await save(b.id, { ...b, order: ordA === ordB ? idx + 1 : ordA, status: b.status || 'published', hidden: Boolean(b.hidden) })
+        setNotice('Order updated.', 'success')
+      } catch (err) {
+        setNotice(`Reorder failed: ${err?.code || 'error'}`, 'error')
+      }
       renderActive()
       return
     }
