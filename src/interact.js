@@ -325,13 +325,10 @@ function studio(refresh, notice, animate) {
   )
   $('#export').onclick = () => download('STEM-entries.json', JSON.stringify(store.records, null, 2))
   if ($('#access'))
-    $('#access').onsubmit = run(async (e) => {
-      let f = new FormData(e.target)
-      if (confirm('Apply this access change?')) {
-        await cloud.grant(f.get('uid'), f.get('role'), f.getAll('sections'))
-        notice('Access updated')
-      }
-    })
+    $('#access').onsubmit = (e) => {
+      e.preventDefault()
+      notice('Manage access and permissions inside #/admin → Access & Members.')
+    }
   if ($('#inbox'))
     $('#inbox').onclick = run(async () => {
       $('#messages').innerHTML =
