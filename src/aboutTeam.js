@@ -57,6 +57,16 @@ const TEAM_SEEDS = {
       'Hey, I’m Ankush! A B.Tech CSE student at PW Institute of Innovation, into tech and an aspiring software engineer',
     unpublished: false,
   },
+  7: {
+    name: 'Sneha',
+    role: 'Core Member',
+    description:
+      'Hey, I’m Sneha! A B.Tech CSE student at PW Institute of Innovation, into tech and an aspiring software engineer',
+    links: {
+      LinkedIn: 'https://www.linkedin.com/in/sneha-kumari-631409350/',
+    },
+    unpublished: false,
+  },
   8: {
     name: 'Aman Kumar',
     role: 'Core Member',
