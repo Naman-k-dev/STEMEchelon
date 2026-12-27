@@ -165,7 +165,7 @@ function normalizePublished(r, idx) {
     group: r.group || '',
     image: r.image || r.photo || r.coverUrl || `${MEMBER_PHOTO_DIR}member-${num(idx + 1)}.webp`,
     imagePosition: r.imagePosition || 'center top',
-    description: r.description || r.bio || r.body || '',
+    description: r.bio || r.description || r.body || '',
     responsibilities: toArr(r.responsibilities),
     skills: toArr(r.skills || r.tech),
     achievements: toArr(r.achievements || r.result),

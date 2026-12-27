@@ -659,7 +659,7 @@ export function mountAdminStudio() {
                 <label>Display Order<input name="order" type="number" min="1" value="${esc(rec.order ?? bySection('team').length + 1)}"></label>
                 <label>Portfolio / Social URL<input name="socialUrl" type="url" value="${esc(rec.socialUrl || '')}" placeholder="https://…"></label>
               </div>
-              <label>Short Biography<textarea name="bio" rows="3" placeholder="Only publish member info with permission.">${esc(rec.bio || rec.description || '')}</textarea></label>
+              <label>Short Biography<textarea name="bio" rows="3" placeholder="Only publish member info with permission.">${esc(rec.bio || rec.description || rec.body || '')}</textarea></label>
               ${msgBar()}
               ${saveButtons('team', isNew, 'Publish Profile')}
             </form>`
@@ -1681,6 +1681,7 @@ export function mountAdminStudio() {
             order: slot.order,
             image: slot.image,
             imagePosition: 'center top',
+            bio: slot.description,
             description: slot.description,
             links: slot.links || {},
             status: 'published',
@@ -1723,6 +1724,7 @@ export function mountAdminStudio() {
               order: slot.order,
               image: slot.image,
               imagePosition: 'center top',
+              bio: slot.description,
               description: slot.description,
               links: slot.links || {},
               status: 'published',
@@ -1816,6 +1818,12 @@ export function mountAdminStudio() {
       if (kind === 'pages') data.section = 'site'
       else if (kind === 'stem') data.section = data.section || stemDisc
       else data.section = kind
+
+      if (data.section === 'team' && Object.prototype.hasOwnProperty.call(data, 'bio')) {
+        const bioText = String(data.bio || '').trim()
+        data.bio = bioText
+        data.description = bioText
+      }
 
       const isArchive = saveBtn.dataset.adSave === 'archive'
       const hiddenEl = form.querySelector('[data-ad-hidden-toggle]')

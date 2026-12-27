@@ -452,6 +452,9 @@ export function openInlineDrawer({
     if (payload.order !== undefined && !Number.isFinite(Number(payload.order))) {
       delete payload.order
     }
+    if (section === 'team' && Object.prototype.hasOwnProperty.call(payload, 'description')) {
+      payload.bio = payload.description
+    }
     payload.updatedAt = Date.now()
 
     try {
@@ -560,7 +563,7 @@ export function openTeamMemberEditor(member, isNew = false) {
       role: rec.role || rec.category || '',
       group: rec.group || '',
       order: rec.order ?? 1,
-      description: rec.description || rec.body || '',
+      description: rec.bio || rec.description || rec.body || '',
       responsibilities: Array.isArray(rec.responsibilities) ? rec.responsibilities.join(', ') : rec.responsibilities || '',
       skills: Array.isArray(rec.skills) ? rec.skills.join(', ') : rec.skills || '',
       linkedin: rec.linkedin || linksObj.LinkedIn || '',
