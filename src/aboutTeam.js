@@ -168,7 +168,12 @@ export function getTeamRoster(options = {}) {
     if (overrideMap.has(slot.id)) {
       usedIds.add(slot.id)
       const ov = overrideMap.get(slot.id)
-      if (!ov.hidden || includeHidden) merged.push({ ...ov, order: slot.order })
+      const isEmptyOverride = !String(ov.name || '').trim() && !String(ov.role || '').trim()
+      if (isEmptyOverride && slot.unpublished) {
+        merged.push({ ...slot, imagePosition: 'center top', hidden: false, status: 'published' })
+      } else if (!ov.hidden || includeHidden) {
+        merged.push({ ...ov, order: slot.order })
+      }
       continue
     }
     const byName = slot.name
