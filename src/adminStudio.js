@@ -634,13 +634,13 @@ export function mountAdminStudio() {
   const renderSocialLinkRows = (rec = {}) => {
     const links = getMemberSocialLinks(rec)
     const rows = links.length ? links : [{ label: 'LinkedIn', href: '' }]
-    return rows.map((item) => \`
+    return rows.map((item) => `
       <div class="ad-form-grid ad-social-link-row">
-        <label>Platform / Label<input name="socialLabel" value="\${esc(item.label)}" placeholder="e.g. LinkedIn, GitHub, Instagram"></label>
-        <label>Profile URL<input name="socialHref" type="url" value="\${esc(item.href)}" placeholder="https://…"></label>
+        <label>Platform / Label<input name="socialLabel" value="${esc(item.label)}" placeholder="e.g. LinkedIn, GitHub, Instagram"></label>
+        <label>Profile URL<input name="socialHref" type="url" value="${esc(item.href)}" placeholder="https://…"></label>
         <button type="button" class="ad-btn ad-btn--line ad-btn--sm" data-ad-social-remove aria-label="Remove social link">Remove</button>
       </div>
-    \`).join('')
+    `).join('')
   }
 
   const renderTeam = () => {
@@ -678,7 +678,7 @@ export function mountAdminStudio() {
                     <option value="center bottom" ${rec.imagePosition === 'center bottom' ? 'selected' : ''}>Bottom</option>
                   </select>
                 </label>
-                <label>Display Order<input name="order" type="number" min="1" value="\${esc(rec.order ?? bySection('team').length + 1)}"></label>
+                <label>Display Order<input name="order" type="number" min="1" value="${esc(rec.order ?? bySection('team').length + 1)}"></label>
               </div>
               <section class="ad-social-links" aria-label="Member social media links">
                 <div class="ad-editor-head">
@@ -686,9 +686,9 @@ export function mountAdminStudio() {
                   <button type="button" class="ad-btn ad-btn--line ad-btn--sm" data-ad-social-add>+ Add Link</button>
                 </div>
                 <p class="ad-perm-note">Existing saved links are loaded automatically. Add as many profiles as needed; leave unused rows blank.</p>
-                <div id="ad-social-link-list">\${renderSocialLinkRows(rec)}</div>
+                <div id="ad-social-link-list">${renderSocialLinkRows(rec)}</div>
               </section>
-              <label>Short Biography<textarea name="bio" rows="3" placeholder="Only publish member info with permission.">\${esc(rec.bio || rec.description || rec.body || '')}</textarea></label>
+              <label>Short Biography<textarea name="bio" rows="3" placeholder="Only publish member info with permission.">${esc(rec.bio || rec.description || rec.body || '')}</textarea></label>
               ${msgBar()}
               ${saveButtons('team', isNew, 'Publish Profile')}
             </form>`
@@ -1627,13 +1627,13 @@ export function mountAdminStudio() {
     if (addSocial) {
       const host = main.querySelector('#ad-social-link-list')
       if (!host) return
-      host.insertAdjacentHTML('beforeend', \`
+      host.insertAdjacentHTML('beforeend', `
         <div class="ad-form-grid ad-social-link-row">
           <label>Platform / Label<input name="socialLabel" placeholder="e.g. LinkedIn, GitHub, Instagram"></label>
           <label>Profile URL<input name="socialHref" type="url" placeholder="https://…"></label>
           <button type="button" class="ad-btn ad-btn--line ad-btn--sm" data-ad-social-remove aria-label="Remove social link">Remove</button>
         </div>
-      \`)
+      `)
       dirtyForm = true
       return
     }
@@ -1880,7 +1880,7 @@ export function mountAdminStudio() {
           const label = String(row.querySelector('[name="socialLabel"]')?.value || '').trim()
           const href = String(row.querySelector('[name="socialHref"]')?.value || '').trim()
           if (!label || !href) return
-          if (!/^https:\\/\\//i.test(href)) throw new Error('Social profile links must use HTTPS.')
+          if (!/^https:\/\//i.test(href)) throw new Error('Social profile links must use HTTPS.')
           links[label] = href
         })
         data.links = links
