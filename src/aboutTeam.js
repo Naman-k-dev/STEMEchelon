@@ -102,6 +102,16 @@ const TEAM_SEEDS = {
     },
     unpublished: false,
   },
+  11: {
+    name: 'Ankita Yadav',
+    role: 'Core Member',
+    description:
+      'Hey, I’m Ankita Yadav! A B.Tech CSE & AI student at PW Institute of Innovation, curious about software development, cybersecurity, and the ideas that drive technology forward.',
+    links: {
+      LinkedIn: 'https://www.linkedin.com/in/ankita-yadav-499308433/',
+    },
+    unpublished: false,
+  },
 }
 
 // ── Separated Editable Member Data Structure (12 ordered placeholders) ──────
