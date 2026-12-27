@@ -140,7 +140,7 @@ function normalizePublished(r, idx) {
     Array.isArray(v)
       ? v.filter(Boolean)
       : typeof v === 'string' && v.trim()
-        ? v.split(/[,;\n]+/).map((s) => s.trim()).filter(Boolean)
+        ? v.split(/[,;\\n]+/).map((s) => s.trim()).filter(Boolean)
         : []
   const links = r.links && typeof r.links === 'object' ? { ...r.links } : {}
   if (r.linkedin) links.LinkedIn = r.linkedin
@@ -155,7 +155,7 @@ function normalizePublished(r, idx) {
     group: r.group || '',
     image: r.image || r.photo || r.coverUrl || `${MEMBER_PHOTO_DIR}member-${num(idx + 1)}.webp`,
     imagePosition: r.imagePosition || 'center top',
-    description: r.description || r.body || '',
+    description: r.description || r.bio || r.body || '',
     responsibilities: toArr(r.responsibilities),
     skills: toArr(r.skills || r.tech),
     achievements: toArr(r.achievements || r.result),
@@ -169,47 +169,66 @@ function normalizePublished(r, idx) {
 export function getTeamRoster(options = {}) {
   const includeHidden = Boolean(options.includeHidden)
   const rawTeam = (cloud.store.records || []).filter((r) => r && r.section === 'team')
-  const overrideMap = new Map(rawTeam.map((r, i) => [String(r.id), normalizePublished(r, i)]))
+  const records = rawTeam.map((r, i) => normalizePublished(r, i))
+  const assigned = new Map()
   const usedIds = new Set()
 
-  // Always keep strictly 12 ordered slots so extra Firestore IDs never shift member numbers.
-  const merged = []
-  for (const slot of TEAM_PLACEHOLDERS) {
-    if (overrideMap.has(slot.id)) {
-      usedIds.add(slot.id)
-      const ov = overrideMap.get(slot.id)
-      const isEmptyOverride = !String(ov.name || '').trim() && !String(ov.role || '').trim()
-      if (isEmptyOverride && slot.unpublished) {
-        merged.push({ ...slot, imagePosition: 'center top', hidden: false, status: 'published' })
-      } else if (!ov.hidden || includeHidden) {
-        merged.push({ ...ov, order: slot.order })
-      }
-      continue
+  // 1. Prefer stable placeholder IDs. This remains correct even when a member's
+  // name is edited in Admin Studio.
+  for (const record of records) {
+    const match = /^member-(\\d{2})$/.exec(String(record.id))
+    const slotIndex = match ? Number(match[1]) - 1 : -1
+    if (slotIndex >= 0 && slotIndex < TEAM_PLACEHOLDERS.length) {
+      assigned.set(slotIndex, record)
+      usedIds.add(String(record.id))
     }
-    const byName = slot.name
-      ? [...overrideMap.entries()].find(
-          ([id, ov]) => !usedIds.has(id) && ov.name.trim().toLowerCase() === slot.name.trim().toLowerCase(),
-        )
-      : null
-    if (byName) {
-      usedIds.add(byName[0])
-      if (!byName[1].hidden || includeHidden) merged.push({ ...byName[1], order: slot.order })
-      continue
-    }
-    merged.push({ ...slot, imagePosition: 'center top', hidden: false, status: 'published' })
   }
 
-  // Place any remaining non-matching Firestore records into still-empty slots only (max 12).
-  for (const [id, ov] of overrideMap.entries()) {
-    if (usedIds.has(id) || (ov.hidden && !includeHidden)) continue
-    const emptyIdx = merged.findIndex((m) => m.unpublished)
-    if (emptyIdx === -1) break
-    usedIds.add(id)
-    merged[emptyIdx] = { ...ov, order: merged[emptyIdx].order }
+  // 2. Preserve older records that were matched by their original seeded name.
+  for (const record of records) {
+    if (usedIds.has(String(record.id))) continue
+    const slotIndex = TEAM_PLACEHOLDERS.findIndex((slot, i) =>
+      !assigned.has(i) &&
+      slot.name &&
+      slot.name.trim().toLowerCase() === String(record.name || '').trim().toLowerCase()
+    )
+    if (slotIndex >= 0) {
+      assigned.set(slotIndex, record)
+      usedIds.add(String(record.id))
+    }
   }
 
-  merged.sort((a, b) => (Number(a.order) || 999) - (Number(b.order) || 999))
-  return { hasPublished: rawTeam.length > 0 || merged.some((s) => !s.unpublished), members: merged }
+  // 3. Records created with auto-generated Firestore IDs are associated by
+  // their explicit display order, not by a mutable name.
+  for (const record of records) {
+    if (usedIds.has(String(record.id))) continue
+    const slotIndex = Number(record.order) - 1
+    if (Number.isInteger(slotIndex) && slotIndex >= 0 && slotIndex < TEAM_PLACEHOLDERS.length && !assigned.has(slotIndex)) {
+      assigned.set(slotIndex, record)
+      usedIds.add(String(record.id))
+    }
+  }
+
+  // 4. Place any remaining records into the next genuinely unassigned slot.
+  for (const record of records) {
+    if (usedIds.has(String(record.id))) continue
+    const slotIndex = TEAM_PLACEHOLDERS.findIndex((_, i) => !assigned.has(i))
+    if (slotIndex < 0) break
+    assigned.set(slotIndex, record)
+    usedIds.add(String(record.id))
+  }
+
+  const members = TEAM_PLACEHOLDERS.flatMap((slot, i) => {
+    const record = assigned.get(i)
+    if (!record) return [{ ...slot, imagePosition: 'center top', hidden: false, status: 'published' }]
+    if (record.hidden && !includeHidden) return []
+    return [{ ...record, order: slot.order }]
+  })
+
+  return {
+    hasPublished: rawTeam.length > 0 || members.some((member) => !member.unpublished),
+    members: members.sort((a, b) => (Number(a.order) || 999) - (Number(b.order) || 999)),
+  }
 }
 
 function initialsOf(name) {
