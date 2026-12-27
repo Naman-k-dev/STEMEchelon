@@ -140,7 +140,7 @@ function normalizePublished(r, idx) {
     Array.isArray(v)
       ? v.filter(Boolean)
       : typeof v === 'string' && v.trim()
-        ? v.split(/[,;\\n]+/).map((s) => s.trim()).filter(Boolean)
+        ? v.split(/[,;\n]+/).map((s) => s.trim()).filter(Boolean)
         : []
   const links = r.links && typeof r.links === 'object' ? { ...r.links } : {}
   if (r.linkedin) links.LinkedIn = r.linkedin
@@ -176,7 +176,7 @@ export function getTeamRoster(options = {}) {
   // 1. Prefer stable placeholder IDs. This remains correct even when a member's
   // name is edited in Admin Studio.
   for (const record of records) {
-    const match = /^member-(\\d{2})$/.exec(String(record.id))
+    const match = /^member-(\d{2})$/.exec(String(record.id))
     const slotIndex = match ? Number(match[1]) - 1 : -1
     if (slotIndex >= 0 && slotIndex < TEAM_PLACEHOLDERS.length) {
       assigned.set(slotIndex, record)
