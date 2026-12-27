@@ -24,8 +24,8 @@ export const MEMBER_PHOTO_DIR = 'assets/members/'
 const TEAM_SEEDS = {
   1: {
     name: 'Abhijeet Kar',
-    role: 'Point of Contact',
-    description: 'Educator @ PhysicsWallah Limited',
+    role: 'Person of Contact',
+    description: 'Professor @ PhysicsWallah Limited',
     unpublished: false,
   },
   3: {
