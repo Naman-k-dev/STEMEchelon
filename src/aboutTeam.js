@@ -45,6 +45,7 @@ const TEAM_SEEDS = {
       'Building projects, exploring AI and cybersecurity, and turning ideas into real experiences. Developer of the STEM Echelon website.',
     links: {
       LinkedIn: 'https://www.linkedin.com/in/-naman/',
+      GitHub: 'https://github.com/Naman-k-dev',
     },
     unpublished: false,
   },
@@ -87,6 +88,18 @@ const TEAM_SEEDS = {
     role: 'Core Member',
     description:
       'Hey, I’m Krishna Sahu! A B.Tech CSE student at PW Institute of Innovation, into tech and an aspiring software engineer',
+    unpublished: false,
+  },
+  10: {
+    name: 'Aman Prakash Sharma',
+    role: 'Core Member',
+    description:
+      'A full-stack developer with a keen interest in AI, open source, and scalable backend systems. I enjoy turning ideas into working products and creating opportunities for students to learn, collaborate, and build together.',
+    links: {
+      LinkedIn:
+        'https://www.linkedin.com/in/amanprakashsharma?utm_source=share_via&utm_content=profile&utm_medium=member_android',
+      GitHub: 'https://github.com/Trulyapratim',
+    },
     unpublished: false,
   },
 }
@@ -147,23 +160,37 @@ export function getTeamRoster(options = {}) {
   const includeHidden = Boolean(options.includeHidden)
   const rawTeam = (cloud.store.records || []).filter((r) => r && r.section === 'team')
   const overrideMap = new Map(rawTeam.map((r, i) => [String(r.id), normalizePublished(r, i)]))
+  const usedIds = new Set()
 
+  // Always keep strictly 12 ordered slots so extra Firestore IDs never shift member numbers.
   const merged = []
-  const seen = new Set()
-
   for (const slot of TEAM_PLACEHOLDERS) {
-    seen.add(slot.id)
     if (overrideMap.has(slot.id)) {
+      usedIds.add(slot.id)
       const ov = overrideMap.get(slot.id)
-      if (!ov.hidden || includeHidden) merged.push(ov)
-    } else {
-      merged.push({ ...slot, imagePosition: 'center top', hidden: false, status: 'published' })
+      if (!ov.hidden || includeHidden) merged.push({ ...ov, order: slot.order })
+      continue
     }
+    const byName = slot.name
+      ? [...overrideMap.entries()].find(
+          ([id, ov]) => !usedIds.has(id) && ov.name.trim().toLowerCase() === slot.name.trim().toLowerCase(),
+        )
+      : null
+    if (byName) {
+      usedIds.add(byName[0])
+      if (!byName[1].hidden || includeHidden) merged.push({ ...byName[1], order: slot.order })
+      continue
+    }
+    merged.push({ ...slot, imagePosition: 'center top', hidden: false, status: 'published' })
   }
 
+  // Place any remaining non-matching Firestore records into still-empty slots only (max 12).
   for (const [id, ov] of overrideMap.entries()) {
-    if (seen.has(id)) continue
-    if (!ov.hidden || includeHidden) merged.push(ov)
+    if (usedIds.has(id) || (ov.hidden && !includeHidden)) continue
+    const emptyIdx = merged.findIndex((m) => m.unpublished)
+    if (emptyIdx === -1) break
+    usedIds.add(id)
+    merged[emptyIdx] = { ...ov, order: merged[emptyIdx].order }
   }
 
   merged.sort((a, b) => (Number(a.order) || 999) - (Number(b.order) || 999))
