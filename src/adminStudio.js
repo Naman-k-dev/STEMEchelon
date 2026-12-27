@@ -624,7 +624,7 @@ export function mountAdminStudio() {
   const getMemberSocialLinks = (rec = {}) => {
     const source = rec.links && typeof rec.links === 'object' && !Array.isArray(rec.links) ? rec.links : {}
     const links = Object.entries(source).map(([label, href]) => ({ label: String(label || '').trim(), href: String(href || '').trim() })).filter((item) => item.label && item.href)
-    const legacy = [['LinkedIn', rec.linkedin], ['GitHub', rec.github], ['Email', rec.email], ['Portfolio', rec.portfolio], ['Profile', rec.socialUrl || rec.link]]
+    const legacy = [['LinkedIn', rec.linkedin], ['GitHub', rec.github], ['Portfolio', rec.portfolio], ['Profile', rec.socialUrl || rec.link]]
     for (const [label, href] of legacy) if (href && !links.some((item) => item.href === String(href).trim())) links.push({ label, href: String(href).trim() })
     const seedLinks = TEAM_PLACEHOLDERS[Math.max(0, (Number(rec.order) || 1) - 1)]?.links || {}
     for (const [label, href] of Object.entries(seedLinks)) if (href && !links.some((item) => item.href === String(href).trim())) links.push({ label, href: String(href).trim() })
@@ -1876,13 +1876,22 @@ export function mountAdminStudio() {
         data.bio = bioText
         data.description = bioText
         const links = {}
+        let invalidSocialUrl = false
         form.querySelectorAll('.ad-social-link-row').forEach((row) => {
           const label = String(row.querySelector('[name="socialLabel"]')?.value || '').trim()
           const href = String(row.querySelector('[name="socialHref"]')?.value || '').trim()
           if (!label || !href) return
-          if (!/^https:\/\//i.test(href)) throw new Error('Social profile links must use HTTPS.')
+          if (!/^https:\/\//i.test(href)) {
+            invalidSocialUrl = true
+            row.querySelector('[name="socialHref"]')?.focus()
+            return
+          }
           links[label] = href
         })
+        if (invalidSocialUrl) {
+          setNotice('Social profile links must use HTTPS. Please correct the highlighted link.', 'error')
+          return
+        }
         data.links = links
         delete data.socialUrl
       }
