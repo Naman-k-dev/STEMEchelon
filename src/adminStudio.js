@@ -621,6 +621,28 @@ export function mountAdminStudio() {
   }
 
   /* -- 3. TEAM & MEMBERS -------------------------------------------------- */
+  const getMemberSocialLinks = (rec = {}) => {
+    const source = rec.links && typeof rec.links === 'object' && !Array.isArray(rec.links) ? rec.links : {}
+    const links = Object.entries(source).map(([label, href]) => ({ label: String(label || '').trim(), href: String(href || '').trim() })).filter((item) => item.label && item.href)
+    const legacy = [['LinkedIn', rec.linkedin], ['GitHub', rec.github], ['Email', rec.email], ['Portfolio', rec.portfolio], ['Profile', rec.socialUrl || rec.link]]
+    for (const [label, href] of legacy) if (href && !links.some((item) => item.href === String(href).trim())) links.push({ label, href: String(href).trim() })
+    const seedLinks = TEAM_PLACEHOLDERS[Math.max(0, (Number(rec.order) || 1) - 1)]?.links || {}
+    for (const [label, href] of Object.entries(seedLinks)) if (href && !links.some((item) => item.href === String(href).trim())) links.push({ label, href: String(href).trim() })
+    return links
+  }
+
+  const renderSocialLinkRows = (rec = {}) => {
+    const links = getMemberSocialLinks(rec)
+    const rows = links.length ? links : [{ label: 'LinkedIn', href: '' }]
+    return rows.map((item) => \`
+      <div class="ad-form-grid ad-social-link-row">
+        <label>Platform / Label<input name="socialLabel" value="\${esc(item.label)}" placeholder="e.g. LinkedIn, GitHub, Instagram"></label>
+        <label>Profile URL<input name="socialHref" type="url" value="\${esc(item.href)}" placeholder="https://…"></label>
+        <button type="button" class="ad-btn ad-btn--line ad-btn--sm" data-ad-social-remove aria-label="Remove social link">Remove</button>
+      </div>
+    \`).join('')
+  }
+
   const renderTeam = () => {
     const members = bySection('team')
       .filter((m) => matchesSearchAndStatus(m, m.group || ''))
@@ -656,10 +678,17 @@ export function mountAdminStudio() {
                     <option value="center bottom" ${rec.imagePosition === 'center bottom' ? 'selected' : ''}>Bottom</option>
                   </select>
                 </label>
-                <label>Display Order<input name="order" type="number" min="1" value="${esc(rec.order ?? bySection('team').length + 1)}"></label>
-                <label>Portfolio / Social URL<input name="socialUrl" type="url" value="${esc(rec.socialUrl || '')}" placeholder="https://…"></label>
+                <label>Display Order<input name="order" type="number" min="1" value="\${esc(rec.order ?? bySection('team').length + 1)}"></label>
               </div>
-              <label>Short Biography<textarea name="bio" rows="3" placeholder="Only publish member info with permission.">${esc(rec.bio || rec.description || rec.body || '')}</textarea></label>
+              <section class="ad-social-links" aria-label="Member social media links">
+                <div class="ad-editor-head">
+                  <h3>Social Media &amp; Portfolio Links</h3>
+                  <button type="button" class="ad-btn ad-btn--line ad-btn--sm" data-ad-social-add>+ Add Link</button>
+                </div>
+                <p class="ad-perm-note">Existing saved links are loaded automatically. Add as many profiles as needed; leave unused rows blank.</p>
+                <div id="ad-social-link-list">\${renderSocialLinkRows(rec)}</div>
+              </section>
+              <label>Short Biography<textarea name="bio" rows="3" placeholder="Only publish member info with permission.">\${esc(rec.bio || rec.description || rec.body || '')}</textarea></label>
               ${msgBar()}
               ${saveButtons('team', isNew, 'Publish Profile')}
             </form>`
@@ -1593,6 +1622,29 @@ export function mountAdminStudio() {
     }
   })
 
+  on(main, 'click', (e) => {
+    const addSocial = e.target.closest('[data-ad-social-add]')
+    if (addSocial) {
+      const host = main.querySelector('#ad-social-link-list')
+      if (!host) return
+      host.insertAdjacentHTML('beforeend', \`
+        <div class="ad-form-grid ad-social-link-row">
+          <label>Platform / Label<input name="socialLabel" placeholder="e.g. LinkedIn, GitHub, Instagram"></label>
+          <label>Profile URL<input name="socialHref" type="url" placeholder="https://…"></label>
+          <button type="button" class="ad-btn ad-btn--line ad-btn--sm" data-ad-social-remove aria-label="Remove social link">Remove</button>
+        </div>
+      \`)
+      dirtyForm = true
+      return
+    }
+    const removeSocial = e.target.closest('[data-ad-social-remove]')
+    if (removeSocial) {
+      removeSocial.closest('.ad-social-link-row')?.remove()
+      dirtyForm = true
+      return
+    }
+  })
+
   on(main, 'click', async (e) => {
     const go = e.target.closest('[data-ad-go]')
     if (go) {
@@ -1823,6 +1875,16 @@ export function mountAdminStudio() {
         const bioText = String(data.bio || '').trim()
         data.bio = bioText
         data.description = bioText
+        const links = {}
+        form.querySelectorAll('.ad-social-link-row').forEach((row) => {
+          const label = String(row.querySelector('[name="socialLabel"]')?.value || '').trim()
+          const href = String(row.querySelector('[name="socialHref"]')?.value || '').trim()
+          if (!label || !href) return
+          if (!/^https:\\/\\//i.test(href)) throw new Error('Social profile links must use HTTPS.')
+          links[label] = href
+        })
+        data.links = links
+        delete data.socialUrl
       }
 
       const isArchive = saveBtn.dataset.adSave === 'archive'
