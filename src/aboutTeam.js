@@ -28,6 +28,16 @@ const TEAM_SEEDS = {
     description: 'Professor @ PhysicsWallah Limited',
     unpublished: false,
   },
+  2: {
+    name: 'Mridul Sikarwar',
+    role: 'President',
+    description:
+      'Myself Mridul Sikarwar and I am a Computer Science Student at PW IOI, Noida. I have a keen interest in Cyber Security, Software Development and upcoming technologies. I am very passionate about problem solving and learning. I love to turn my ideas into reality. I believe in Leadership, Teamwork and providing opportunities for Technical Growth and Innovation.',
+    links: {
+      LinkedIn: 'https://www.linkedin.com/in/mridul-sikarwar-bab8b2379/',
+    },
+    unpublished: false,
+  },
   3: {
     name: 'Mayank',
     role: 'Vice President',
@@ -169,7 +179,10 @@ function normalizePublished(r, idx) {
 export function getTeamRoster(options = {}) {
   const includeHidden = Boolean(options.includeHidden)
   const rawTeam = (cloud.store.records || []).filter((r) => r && r.section === 'team')
-  const records = rawTeam.map((r, i) => normalizePublished(r, i))
+  // Ignore empty Firestore slot documents so they do not mask populated local seeds or real members.
+  const records = rawTeam
+    .map((r, i) => normalizePublished(r, i))
+    .filter((r) => String(r.name || '').trim() || String(r.role || '').trim())
   const assigned = new Map()
   const usedIds = new Set()
 
@@ -222,7 +235,17 @@ export function getTeamRoster(options = {}) {
     const record = assigned.get(i)
     if (!record) return [{ ...slot, imagePosition: 'center top', hidden: false, status: 'published' }]
     if (record.hidden && !includeHidden) return []
-    return [{ ...record, order: slot.order }]
+    const isDriveView = /drive\.google\.com\/file\/d\//.test(record.image || '')
+    return [
+      {
+        ...slot,
+        ...record,
+        image: isDriveView || !record.image ? slot.image : record.image,
+        description: record.description || slot.description,
+        links: Object.keys(record.links || {}).length ? record.links : slot.links,
+        order: slot.order,
+      },
+    ]
   })
 
   return {
